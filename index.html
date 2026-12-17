@@ -77,8 +77,15 @@ nav button:focus-visible{outline-color:var(--c4);outline-offset:-4px}
   #neck{max-height:none;flex:1;min-height:0}
   main{padding:10px 14px;padding-right:calc(env(safe-area-inset-right) + 14px)} nav button{min-height:46px}
   #lane{height:130px;margin-top:-10px}
+  .score b{font-size:26px}
   .big{font-size:44px}
 }
+h2{font-size:20px;font-weight:800;margin:0 0 6px}
+#resPct{white-space:nowrap;outline:none}
+#chRes{display:flex;flex-direction:column;gap:18px}
+#resFix{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:12px} #resFix b{display:block;font-weight:800} #resFix li::marker{font-weight:800}
+#resTab td:nth-child(2){text-align:right}
+.score{display:flex;gap:10px;margin-top:auto} .score div{flex:1;display:flex;flex-direction:column} .score b{font-size:34px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -100,11 +107,22 @@ nav button:focus-visible{outline-color:var(--c4);outline-offset:-4px}
   </section>
 
   <section id="t-acordes" hidden>
-    <div class="row"><div class="big" id="chName">Re</div><span class="tag push" id="chTag" hidden></span></div>
-    <p class="say" id="chSay" aria-live="polite"></p>
-    <div class="seg" id="chSeg" role="group" aria-label="Acorde"></div>
-    <div class="row push"><button class="alt-btn" id="chHear">Escuchar el acorde</button></div>
-    <button class="main-btn" id="chRace">Practicar cambios, 1 minuto</button>
+    <div id="chPlay" style="display:contents">
+      <div class="row"><div class="big" id="chName">Re</div><span class="tag push" id="chTag" hidden></span></div>
+      <p class="say" id="chSay" aria-live="polite"></p>
+      <div class="seg" id="chSeg" role="group" aria-label="Acorde"></div>
+      <button class="alt-btn" id="chHear" style="flex:none">Escuchar el acorde</button>
+      <div class="score" id="chHud" hidden><div><b id="hTime"></b><span>quedan</span></div><div><b id="hPct"></b><span>correcto</span></div><div><b id="hN"></b><span>cambios</span></div></div>
+      <div class="field push" id="chLenBox"><span id="l0">Práctica de cambios</span><div class="seg" id="chLen" role="group" aria-labelledby="l0"></div></div>
+    </div>
+    <div id="chRes" hidden>
+      <div class="row"><div class="big" id="resPct" tabindex="-1"></div><span class="push" id="resSub" style="font-weight:600"></span></div>
+      <p class="say" id="resSay"></p>
+      <div id="resFixBox"><h2>Qué corregir</h2><ol id="resFix"></ol></div>
+      <div id="resTabBox"><h2>Por acorde</h2><table id="resTab"></table></div>
+    </div>
+    <button class="main-btn" id="chRace">Empezar práctica</button>
+    <button class="alt-btn" id="chBack" style="flex:none" hidden>Volver a los acordes</button>
   </section>
 
   <section id="t-ritmo" hidden>
@@ -131,6 +149,7 @@ nav button:focus-visible{outline-color:var(--c4);outline-offset:-4px}
     <textarea id="dOut" readonly hidden aria-label="Resultados de la prueba"></textarea>
     <div class="row push"><button class="alt-btn" id="dSkip" hidden>Saltar paso</button><button class="alt-btn" id="dCopy" hidden>Copiar resultados</button></div>
     <button class="main-btn" id="dGo">Empezar la prueba</button>
+    <p class="small">Versión 2, 17 de diciembre de 2026</p>
   </section>
 </main>
 
@@ -399,11 +418,11 @@ function micUI() {
   $('micTxt').textContent = A.on ? 'Escuchando' : 'Activar micrófono';
   document.querySelectorAll('.needmic').forEach(b => b.hidden = A.on);
   if (A.error) { $('tuSay').textContent = A.error; $('chSay').textContent = A.error; }
-  else if (A.on) { $('tuSay').textContent = 'Pulsa una cuerda y déjala sonar.'; chIdle(); }
+  else if (A.on) { $('tuSay').textContent = 'Pulsa una cuerda y déjala sonar.'; if (!race) chIdle(); }
 }
 $('micBtn').onclick = startMic;
 document.querySelectorAll('.needmic').forEach(b => b.onclick = startMic);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G) stopGame(false); } else if (A.ctx) A.ctx.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G) stopGame(false); if (race) endRace(); } else if (A.ctx) A.ctx.resume(); });
 
 /* ================= Diapasón ================= */
 const NX = 74, FW = 64, SY = s => 34 + s * 49;
@@ -471,8 +490,11 @@ function tuneTick(now) {
 }
 
 /* ================= Acordes ================= */
+let wake = null;
+async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch (e) {} }
+function letSleep() { wake?.release?.().catch?.(() => {}); wake = null; }
 let chord = 're', race = null;
-for (const k in DSP.CHORDS) { const b = document.createElement('button'); b.textContent = DSP.CHORDS[k].name; b.dataset.k = k; b.onclick = () => { if (race) endRace(); setChord(k); chIdle(); }; $('chSeg').append(b); }
+for (const k in DSP.CHORDS) { const b = document.createElement('button'); b.textContent = DSP.CHORDS[k].name; b.dataset.k = k; b.onclick = () => { setChord(k); chIdle(); }; $('chSeg').append(b); }
 function setChord(k) { chord = k; $('chName').textContent = DSP.CHORDS[k].name; $('chTag').hidden = true; document.querySelectorAll('#chSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); if (tab === 'acordes') showChord(k); }
 function chIdle() { $('chTag').hidden = true; $('chSay').textContent = A.on ? 'Pon los dedos, rasguea una vez y deja sonar.' : 'El número en cada punto es el dedo que va ahí: 1 índice, 2 medio, 3 anular, 4 meñique.'; }
 $('chHear').onclick = () => { ctx(); play(DSP.strum(DSP.CHORDS[chord].frets, A.sr, { seed: 11 })); sweep = { t0: performance.now(), dir: 'down' }; };
@@ -483,23 +505,96 @@ function explain(r, key) {
   return `Sonó más parecido a ${r.other.name}.`;
 }
 function chordStrum(at, idx) {
-  const key = chord;
+  const key = chord, run = race, played = performance.now() - (A.ctx.currentTime - at) * 1000;
   when(idx + LEAD() + FULL, () => {
-    if (tab !== 'acordes' || key !== chord) return;
-    const r = DSP.judgeChord(slice(idx + LEAD(), FULL), A.sr, key); if (!r.clear && race) return;
+    if (tab !== 'acordes' || key !== chord || run !== race || !$('chRes').hidden) return;
+    const r = DSP.judgeChord(slice(idx + LEAD(), FULL), A.sr, key);
+    if (race) return raceStrum(r, key, played);
     const t = $('chTag'); t.hidden = false; t.className = 'tag push ' + (r.ok ? 'ok' : 'no'); t.textContent = r.ok ? 'Bien' : 'Otra vez';
     $('chSay').textContent = explain(r, key); showChord(key, null, !r.ok && r.other.missing || []);
-    if (race && r.ok) { race.n++; nextRace(); }
   });
 }
-function nextRace() { const o = Object.keys(DSP.CHORDS).filter(k => k !== chord); setChord(o[Math.floor(Math.random() * o.length)]); }
+
+/* ---------- Práctica de cambios ---------- */
+const LENS = { 1: { name: '1 minuto' }, 3: { name: '3 minutos' }, 5: { name: '5 minutos' } };
+let mins = store.get('mins', 1); if (!LENS[mins]) mins = 1;
+for (const k in LENS) { const b = document.createElement('button'); b.textContent = LENS[k].name; b.onclick = () => { mins = +k; store.set('mins', mins); lenUI(); }; $('chLen').append(b); }
+function lenUI() { [...$('chLen').children].forEach((b, i) => b.setAttribute('aria-pressed', +Object.keys(LENS)[i] === mins)); }
+lenUI();
+const clock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const secs = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+const times = n => n === 1 ? '1 vez' : `${n} veces`;
+
+function raceView(mode) { // 'libre' | 'practica' | 'informe'
+  $('chPlay').style.display = mode === 'informe' ? 'none' : 'contents'; $('chRes').hidden = $('chBack').hidden = mode !== 'informe';
+  for (const id of ['chSeg', 'chHear', 'chLenBox']) $(id).hidden = mode !== 'libre'; $('chHud').hidden = mode !== 'practica';
+  $('chRace').textContent = { libre: 'Empezar práctica', practica: 'Terminar', informe: 'Practicar otra vez' }[mode];
+  document.querySelector('main').scrollTop = 0;
+}
 $('chRace').onclick = async () => {
-  if (race) return endRace(); if (!await startMic()) return;
-  race = { n: 0, end: performance.now() + 60000 }; nextRace();
+  if (race) return endRace(); if (!await startMic()) { raceView('libre'); return; }
+  race = { mins, start: performance.now(), end: performance.now() + mins * 60000, log: [], faint: 0, from: null, since: performance.now() };
+  raceView('practica'); $('chSay').textContent = 'Rasguea una vez cada acorde. Si suena bien, aparece el siguiente.'; nextRace(); raceHud();
+  keepAwake();
 };
+$('chBack').onclick = () => { raceView('libre'); setChord(chord); chIdle(); };
+function nextRace() { const o = Object.keys(DSP.CHORDS).filter(k => k !== chord); setChord(o[Math.floor(Math.random() * o.length)]); race.since = performance.now(); }
+function raceHud() { const l = race.log, ok = l.filter(x => x.ok).length; $('hPct').textContent = l.length ? Math.round(100 * ok / l.length) + ' %' : '-'; $('hN').textContent = ok; }
+function raceStrum(r, key, played) {
+  if (!r.ok && played < race.since + 700) return; // todavía sonaba el acorde anterior
+  if (!r.clear) { race.faint++; $('chSay').textContent = 'No se oyó claro. Rasguea otra vez y deja sonar.'; return; }
+  race.log.push({ key, ok: r.ok, from: race.from, ms: Math.max(0, played - race.since), missing: !r.ok && r.other.missing || null, name: !r.ok && r.other.name || null });
+  raceHud();
+  if (!r.ok) { $('chSay').textContent = explain(r, key); showChord(key, null, r.other.missing || []); return; }
+  race.from = key; nextRace(); $('chSay').textContent = `${DSP.CHORDS[key].name} bien. Ahora ${DSP.CHORDS[chord].name}.`;
+}
+
+// Convierte los errores registrados en correcciones concretas, de la más frecuente a la menos.
+function coach(log, faint) {
+  const C = DSP.CHORDS, tips = [], wrong = log.filter(x => !x.ok);
+  const reps = (n, of) => n >= 2 && n / of >= .12;
+  for (const k in C) {
+    const all = log.filter(x => x.key === k), bad = all.filter(x => !x.ok), pressed = C[k].frets.filter(f => f).length;
+    const open = bad.filter(x => x.missing && pressed > 1 && x.missing.length === pressed);
+    if (reps(open.length, all.length)) tips.push({ n: open.length, t: `${C[k].name}: forma el acorde antes de rasguear`, d: `Pareció sonar con las cuerdas al aire ${times(open.length)}. Pon todos los dedos, espera un instante y entonces rasguea.` });
+    C[k].frets.forEach((f, s) => {
+      if (!f) return; const n = bad.filter(x => x.missing && !open.includes(x) && x.missing.includes(s)).length;
+      if (reps(n, all.length)) tips.push({ n, t: `${C[k].name}: pisa mejor la ${STR[s][2]} cuerda`, d: `Pareció sonar al aire en ${n} de ${all.length} golpes. Aprieta con el ${FINGER[C[k].fingers[s]]} en el traste ${f}, pegado a la barra de metal, y revisa que otro dedo no la toque.` });
+    });
+    const named = {}; bad.forEach(x => { if (x.name) (named[x.name] = named[x.name] || []).push(x); });
+    for (const nm in named) {
+      const l = named[nm]; if (!reps(l.length, all.length)) continue;
+      const stay = l.filter(x => x.from && C[x.from].name === nm).length * 2 >= l.length;
+      tips.push(stay ? { n: l.length, t: `De ${nm} a ${C[k].name}: suelta antes el acorde anterior`, d: `${times(l.length).replace(/^./, c => c.toUpperCase())} seguía sonando ${nm} cuando tocaba ${C[k].name}. Mira el acorde nuevo, mueve los dedos y después rasguea.` }
+        : { n: l.length, t: `${C[k].name}: revisa en qué cuerda cae cada dedo`, d: `Sonó parecido a ${nm} ${times(l.length)}. Va así: ${C[k].frets.map((f, s) => f ? `${FINGER[C[k].fingers[s]]} en la ${STR[s][2]} cuerda, traste ${f}` : '').filter(Boolean).join('; ')}.` });
+    }
+  }
+  tips.sort((a, b) => b.n - a.n); tips.splice(3);
+  const pairs = {}; log.forEach(x => { if (x.ok && x.from) (pairs[x.from + '>' + x.key] = pairs[x.from + '>' + x.key] || []).push(x.ms); });
+  const mean = a => a.reduce((p, c) => p + c, 0) / a.length, every = Object.values(pairs).flat(), avg = every.length ? mean(every) : 0;
+  const slow = Object.entries(pairs).filter(([, v]) => v.length >= 2).map(([k, v]) => [k, mean(v)]).sort((a, b) => b[1] - a[1])[0];
+  if (slow && slow[1] > 2500 && slow[1] > avg * 1.25) {
+    const [x, y] = slow[0].split('>'), keep = C[x].frets.map((f, s) => f && f === C[y].frets[s] && C[x].fingers[s] === C[y].fingers[s] ? s : -1).filter(s => s >= 0);
+    tips.push({ t: `Cambio más lento: de ${C[x].name} a ${C[y].name}`, d: `Tardas ${secs(slow[1])} y tu promedio es ${secs(avg)}. ${keep.length ? `Deja quieto el ${FINGER[C[x].fingers[keep[0]]]}: en los dos acordes va en la ${STR[keep[0]][2]} cuerda, traste ${C[x].frets[keep[0]]}.` : 'Repite solo ese cambio, despacio, diez veces seguidas.'}` });
+  }
+  if (faint >= 3 && faint > log.length * .25) tips.push({ t: 'Haz que el cuatro se oiga más claro', d: `${faint} golpes no se distinguieron y no cuentan en el porcentaje. Acerca el teléfono o rasguea con más firmeza.` });
+  return { tips, avg, wrong: wrong.length };
+}
 function endRace() {
-  const n = race.n, best = Math.max(n, store.get('race', 0)); store.set('race', best); race = null;
-  $('chRace').textContent = 'Practicar cambios, 1 minuto'; $('chTag').hidden = true; $('chSay').textContent = `Lograste ${n} ${n === 1 ? 'cambio' : 'cambios'}. Tu mejor marca es ${best}.`;
+  const g = race; race = null; letSleep(); const log = g.log, n = log.length, ok = log.filter(x => x.ok).length, pct = n ? Math.round(100 * ok / n) : 0;
+  const { tips, avg, wrong } = coach(log, g.faint), ran = Math.min(g.mins * 60000, performance.now() - g.start), full = ran >= g.mins * 60000 - 500;
+  const hist = store.get('hist', []), prev = [...hist].reverse().find(h => h.mins === g.mins);
+  if (full && n >= 5) { hist.push({ d: Date.now(), mins: g.mins, pct, ok, n }); store.set('hist', hist.slice(-100)); }
+  $('resPct').textContent = n ? `${pct} %` : 'Sin datos';
+  $('resSub').textContent = n ? `${ok} de ${n} golpes correctos en ${clock(ran)}` : '';
+  $('resSay').textContent = !n ? 'No se registró ningún golpe. Acerca el teléfono al cuatro y mira que la barra del micrófono se mueva al tocar.'
+    : n < 5 ? 'Son muy pocos golpes para evaluarte. Practica un poco más para ver qué corregir.'
+    : (pct >= 90 ? 'Tus acordes suenan limpios.' : pct >= 70 ? 'Vas bien. Hay detalles que se repiten y puedes corregir.' : 'Ve más despacio: primero que suene limpio, después rápido.') + (full && prev ? pct === prev.pct ? ` Igual que tu práctica anterior de ${LENS[g.mins].name}.` : ` ${Math.abs(pct - prev.pct)} puntos ${pct > prev.pct ? 'más' : 'menos'} que tu práctica anterior de ${LENS[g.mins].name}.` : '');
+  const list = tips.length ? tips : [{ t: wrong ? 'Ningún error se repitió' : 'No hubo errores', d: g.mins < 5 ? 'Prueba con una práctica más larga.' : 'Pasa a Ritmo y practica estos cambios al compás.' }];
+  $('resFix').replaceChildren(...list.map(x => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = x.t; li.append(b, x.d); return li; }));
+  $('resFix').style.cssText = list.length < 2 ? 'list-style:none;padding:0' : ''; $('resFixBox').hidden = n < 5;
+  $('resTab').innerHTML = Object.keys(DSP.CHORDS).map(k => { const l = log.filter(x => x.key === k), o = l.filter(x => x.ok).length; return `<tr><td>${DSP.CHORDS[k].name}</td><td>${o} de ${l.length}</td><td>${l.length ? Math.round(100 * o / l.length) + ' %' : '-'}</td></tr>`; }).join('') + (avg ? `<tr><td>Tiempo por cambio</td><td></td><td>${secs(avg)}</td></tr>` : '');
+  $('resTabBox').hidden = !n; showChord(null); raceView('informe'); if (tab === 'acordes') $('resPct').focus({ preventScroll: true });
 }
 
 /* ================= Ritmo ================= */
@@ -530,7 +625,6 @@ $('calBtn').onclick = async () => {
   }, (0.8 + N * gap + .5) * 1000);
 };
 
-let wake = null;
 $('rStart').onclick = async () => {
   const c = ctx(); if (A.calib) return; await startMic();
   const spb = 60 / bpm, P = PAT[pat], seq = PROG[prog].seq, start = c.currentTime + .6 + COUNT * spb;
@@ -540,7 +634,7 @@ $('rStart').onclick = async () => {
   for (let i = -COUNT; i < ($('rClick').checked ? BARS * P.per : 0); i++) G.clicks.push(click(start + i * spb, ((i % P.per) + P.per) % P.per === 0));
   $('rSetup').style.display = 'none'; $('rPlay').hidden = false; $('rJudge').style.visibility = 'hidden'; sizeLane();
   document.querySelector('main').scrollTop = 0;
-  try { wake = await navigator.wakeLock?.request('screen'); } catch (e) {}
+  keepAwake();
 };
 $('rStop').onclick = () => stopGame(false);
 function gameStrum(at, idx) {
@@ -554,7 +648,7 @@ function gameStrum(at, idx) {
 const JT = { ok: ['A tiempo', 'ok'], early: ['Temprano', ''], late: ['Tarde', ''], miss: ['Faltó', 'no'] };
 function judge(st) { const e = $('rJudge'); e.style.visibility = 'visible'; e.textContent = JT[st][0]; e.className = 'tag ' + JT[st][1]; }
 function stopGame(done) {
-  const g = G; G = null; g.clicks.forEach(o => { try { o.stop(); } catch (e) {} }); wake?.release?.(); wake = null;
+  const g = G; G = null; g.clicks.forEach(o => { try { o.stop(); } catch (e) {} }); letSleep();
   $('rSetup').style.display = 'contents'; $('rPlay').hidden = true; $('rResult').hidden = true; $('rStart').textContent = 'Empezar';
   if (done && g.listening) {
     const n = g.hits.length, c = s => g.hits.filter(h => h.st === s).length, ok = c('ok'), d = [...g.devs].sort((a, b) => a - b), m = d.length ? Math.round(d[d.length >> 1] * 1000) : 0;
@@ -650,14 +744,14 @@ function go(t) {
   document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== 't-' + t);
   document.querySelectorAll('nav button').forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   document.querySelector('main').scrollTop = 0;
-  if (t === 'afinar') showChord(null); if (t === 'acordes') { setChord(chord); if (A.error) $('chSay').textContent = A.error; else chIdle(); } if (t === 'ritmo') rUI(); if (t === 'prueba') dIdle();
+  if (t === 'afinar') showChord(null); if (t === 'acordes') { raceView('libre'); setChord(chord); if (A.error) $('chSay').textContent = A.error; else chIdle(); } if (t === 'ritmo') rUI(); if (t === 'prueba') dIdle();
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
 function frame(now) {
   requestAnimationFrame(frame);
   if (A.on) $('lvl').style.transform = `scaleX(${Math.max(0, Math.min(1, (20 * Math.log10(A.det.rms + 1e-6) + 60) / 50))})`;
   if (tab === 'afinar') tuneTick(now);
-  if (race) { const s = Math.ceil((race.end - now) / 1000); if (s <= 0) endRace(); else $('chRace').textContent = `Terminar: quedan ${s} s, ${race.n} logrados`; }
+  if (race) { if (now >= race.end) endRace(); else $('hTime').textContent = clock(race.end - now); }
   if (G) gameTick(now);
   drawStrings(now);
 }
