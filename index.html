@@ -99,6 +99,7 @@ h2{font-size:20px;font-weight:800;margin:0 0 6px}
 .steps{height:10px;border-radius:5px;background:var(--araguaney-claro);overflow:hidden} .steps i{display:block;height:100%;background:var(--bien);transform-origin:left;transform:scaleX(0)}
 .songs{margin:0;padding:0;list-style:none} .songs li{padding:8px 0;border-bottom:1px solid #2a0f0b40} .songs b{display:block}
 .seg.two{flex-wrap:wrap} .seg.two button{flex:1 1 45%}
+#rSong[aria-pressed=true]{background:var(--palisandro);color:var(--hueso)}
 </style>
 </head>
 <body>
@@ -115,7 +116,7 @@ h2{font-size:20px;font-weight:800;margin:0 0 6px}
     <div class="big" style="font-size:40px">¿Qué practicas hoy?</div>
     <p class="small">El micrófono está apagado. Se enciende al practicar y se apaga cuando sales de la app o pasas dos minutos sin tocar.</p>
     <div id="hList"></div>
-    <p class="small push">Versión 5, 17 de diciembre de 2026</p>
+    <p class="small push">Versión 6, 17 de diciembre de 2026</p>
   </section>
 
   <section id="t-afinar" hidden>
@@ -141,6 +142,7 @@ h2{font-size:20px;font-weight:800;margin:0 0 6px}
       <div id="miSpeed" class="stack">
         <div class="seg meter" role="group" aria-label="Compás"></div>
         <label class="field"><span>Velocidad: <span id="miBpmTxt"></span> pulsos por minuto</span><input type="range" id="miBpm" min="40" max="110" step="5"></label>
+        <label class="field"><span>Volumen del metrónomo: <span class="volTxt"></span></span><input type="range" class="vol" min="20" max="100" step="10"></label>
         <div class="row"><span class="small" id="miLat" style="flex:1"></span><button class="alt-btn" id="miCal" style="flex:none">Sincronizar</button></div>
       </div>
       <button class="main-btn push" id="miGo">Empezar</button><button class="alt-btn" id="miBack" style="flex:none">Volver al módulo</button>
@@ -187,9 +189,13 @@ h2{font-size:20px;font-weight:800;margin:0 0 6px}
       <div id="rResult" hidden><p class="say" id="rHead"></p><table id="rTable"></table></div>
       <div class="field"><span>Compás</span><div class="seg meter" role="group" aria-label="Compás"></div></div>
       <div class="field"><span id="l1">Golpes de la mano derecha</span><div class="seg" id="rPat" role="group" aria-labelledby="l1"></div><p class="small" id="rPatTxt"></p></div>
-      <div class="field"><span id="l2">Acordes</span><div class="seg two" id="rProg" role="group" aria-labelledby="l2"></div></div>
+      <div class="field"><span id="l2">Acordes: toca uno, dos o los tres</span><div class="seg" id="rChords" role="group" aria-labelledby="l2"></div>
+        <button class="alt-btn" id="rSong" style="flex:none" aria-pressed="false"></button>
+        <div class="seg" id="rEvery" role="group" aria-label="Cada cuánto cambia el acorde"></div>
+        <p class="small" id="rProgTxt"></p></div>
       <label class="field"><span>Velocidad: <span id="rBpmTxt"></span> pulsos por minuto</span><input type="range" id="rBpm" min="40" max="130" step="5"></label>
       <label class="check"><input type="checkbox" id="rClick" checked><span>Metrónomo sonando</span></label>
+      <label class="field"><span>Volumen del metrónomo: <span class="volTxt"></span></span><input type="range" class="vol" min="20" max="100" step="10"></label>
       <div class="row"><span class="small" id="latTxt" style="flex:1"></span><button class="alt-btn" id="calBtn" style="flex:none">Sincronizar</button></div>
       <button class="main-btn push" id="rStart">Empezar</button>
     </div>
@@ -511,11 +517,22 @@ function click(t, high) {
   g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .035); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .04); return o;
 }
 // Metrónomo: tono agudo y suave al entrar, fuera de la zona donde se escucha el cuatro (menos de 3 kHz).
-const tickCurve = v => Float32Array.from({ length: 64 }, (_, i) => { const t = i / 63; return v * (t < .12 ? .5 - .5 * Math.cos(Math.PI * t / .12) : Math.exp(-5 * (t - .12)) * (1 - t)); });
+// Entrada y salida suaves: un clic que empieza de golpe salpica sonido grave y el micrófono lo tomaría como golpe.
+const tickCurve = v => Float32Array.from({ length: 128 }, (_, i) => { const t = i / 127; return v * (t < .15 ? Math.sin(Math.PI / 2 * t / .15) ** 2 : Math.cos(Math.PI / 2 * (t - .15) / .85) ** 2); });
+// Tono puro y agudo: más largo y fuerte que antes, pero sin bajar a la zona donde se escucha el cuatro.
+let vol = store.get('tickVol', 100);
 function tick(t, kind) { // 'uno', 'pulso' o 'medio'
-  const c = A.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.value = kind === 'uno' ? 5200 : 4200; g.gain.value = 0;
-  g.gain.setValueCurveAtTime(tickCurve(kind === 'uno' ? .9 : kind === 'pulso' ? .6 : .2), t, kind === 'uno' ? .07 : .05); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .08); return o;
+  const c = A.ctx, o = c.createOscillator(), g = c.createGain(), k = vol / 100, d = { uno: .1, pulso: .08, medio: .06 }[kind];
+  o.frequency.value = kind === 'uno' ? 5200 : 4200; g.gain.value = 0;
+  g.gain.setValueCurveAtTime(tickCurve(k * { uno: 1, pulso: .85, medio: .35 }[kind]), t, d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + .01); return o;
 }
+function volUI() { document.querySelectorAll('.vol').forEach(e => e.value = vol); document.querySelectorAll('.volTxt').forEach(e => e.textContent = vol + ' %'); }
+let volHeard = 0;
+document.querySelectorAll('.vol').forEach(e => e.oninput = () => {
+  vol = +e.value; store.set('tickVol', vol); volUI();
+  const now = performance.now(); if (now - volHeard > 250 && !G) { volHeard = now; tick(ctx().currentTime + .02, 'uno'); } // se oye cómo queda
+});
+volUI();
 function micUI() {
   const b = $('micBtn'), home = tab === 'inicio'; b.classList.toggle('on', A.on); b.disabled = home; b.setAttribute('aria-label', A.on ? 'Escuchando. Tocar para apagar el micrófono' : home ? 'Micrófono apagado' : 'Activar micrófono'); $('micTxt').textContent = A.on ? 'Escuchando' : home ? 'Micrófono apagado' : 'Activar micrófono';
   document.querySelectorAll('.needmic').forEach(b => b.hidden = A.on);
@@ -702,7 +719,7 @@ function suggestSongs(log) { // acordes que ya salen: al menos 3 golpes y 70 % c
   $('resSongs').replaceChildren(...list.map(s => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = s.t; li.append(b, s.n ? `En ${s.n} tiempos` : ''); return li; }));
   $('resPlay').hidden = !list.some(s => s.play);
 }
-$('resPlay').onclick = () => { prog = 'noche'; pat = 'base'; store.set('pat', pat); go('ritmo'); setPer(3); };
+$('resPlay').onclick = () => { useSong = true; pat = 'base'; store.set('song', true); store.set('pat', pat); go('ritmo'); setPer(3); };
 function endRace() {
   const g = race; race = null; letSleep(); const log = g.log, n = log.length, ok = log.filter(x => x.ok).length, pct = n ? Math.round(100 * ok / n) : 0;
   const { tips, avg, wrong } = coach(log, g.faint), ran = Math.min(g.mins * 60000, performance.now() - g.start), full = ran >= g.mins * 60000 - 500;
@@ -728,19 +745,37 @@ const PAT = {
   base: { 3: { name: 'Base de 3/4', hits: [[0, D1], [1, U1], [2, U1]] }, 4: { name: 'Base de 4/4', hits: [[0, D1], [1, U1], [2, D1], [3, U1]] }, txt: { 3: 'Abajo con los dedos, arriba y arriba con el pulgar. Es la base de 3/4 para vals, pasaje y tonada.', 4: 'Abajo, arriba, abajo, arriba. Ejercicio para canciones en 4, como La bamba.' } },
   seis: { 3: { name: 'Seis golpes', hits: EIGHTHS(3) }, 4: { name: 'Ocho golpes', hits: EIGHTHS(4) }, txt: { 3: 'Abajo y arriba sin parar, dos golpes por tiempo. Ejercicio de soltura para la muñeca.', 4: 'Abajo y arriba sin parar, dos golpes por tiempo. Ejercicio de soltura para la muñeca.' } },
 };
-const PROG = { uno: { name: 'Solo Re', seq: ['re'] }, dos: { name: 'Re y La7', seq: ['re', 'la7'] }, tres: { name: 'Re, Sol y La7', seq: ['re', 'sol', 'la7', 're'] },
-  noche: { name: 'Noche de paz', song: true, seq: 're re re re la7 la7 re re sol sol re re sol sol re re la7 la7 re re re la7 re re'.split(' ') },
-  bamba: { name: 'La bamba', song: true, seq: Array(4).fill(['re', 'sol', 'la7', 'la7']).flat() } };
+const ORDER = ['re', 'sol', 'la7'];
+const SONG = { 3: { name: 'Noche de paz', seq: 're re re re la7 la7 re re sol sol re re sol sol re re la7 la7 re re re la7 re re'.split(' ') },
+  4: { name: 'La bamba', seq: Array(4).fill(['re', 'sol', 'la7', 'la7']).flat() } };
 const BARS = 12;
-let pat = store.get('pat', 'base'), prog = store.get('prog', 'uno'), bpm = store.get('bpm', 60), G = null;
-if (!PAT[pat]) pat = 'base'; if (!PROG[prog]) prog = 'uno';
+let pat = store.get('pat', 'base'), bpm = store.get('bpm', 60), G = null;
+const oldProg = store.get('prog', 'uno'); // versiones anteriores guardaban una lista fija
+let sel = store.get('sel', { uno: ['re'], dos: ['re', 'la7'], tres: ORDER }[oldProg] || ['re']), useSong = store.get('song', oldProg === 'noche' || oldProg === 'bamba'), every = store.get('every', 2);
+sel = ORDER.filter(k => sel.includes(k)); if (!sel.length) sel = ['re']; if (!PAT[pat]) pat = 'base';
+function progKeys() {
+  if (useSong) return SONG[per].seq;
+  const step = sel.length > 1 ? every : 1; return Array.from({ length: BARS }, (_, b) => sel[Math.floor(b / step) % sel.length]);
+}
+function progUI() {
+  [...$('rChords').children].forEach(b => b.setAttribute('aria-pressed', !useSong && sel.includes(b.dataset.k)));
+  $('rSong').textContent = `Canción: ${SONG[per].name}`; $('rSong').setAttribute('aria-pressed', useSong);
+  $('rEvery').hidden = useSong || sel.length < 2; [...$('rEvery').children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === every));
+  const names = (useSong ? [...new Set(SONG[per].seq)].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)) : sel).map(k => DSP.CHORDS[k].name), list = names.join(', ').replace(/, ([^,]*)$/, ' y $1');
+  $('rProgTxt').textContent = useSong ? `${SONG[per].name} usa ${list}, en ${per} tiempos.` : sel.length === 1 ? `Solo ${list}: piensa en la mano derecha.` : `Cambias entre ${list}, ${every === 1 ? 'en cada compás' : 'cada dos compases'}.`;
+  if (tab === 'ritmo' && !G) showChord(progKeys()[0]);
+}
+ORDER.forEach(k => { const b = document.createElement('button'); b.textContent = DSP.CHORDS[k].name; b.dataset.k = k; b.onclick = () => {
+  if (useSong) { useSong = false; sel = [k]; } else if (sel.includes(k)) { if (sel.length > 1) sel = sel.filter(x => x !== k); } else sel = ORDER.filter(x => x === k || sel.includes(x));
+  store.set('sel', sel); store.set('song', useSong); progUI(); }; $('rChords').append(b); });
+$('rSong').onclick = () => { useSong = !useSong; store.set('song', useSong); progUI(); };
+[[2, 'Cambio cada 2 compases'], [1, 'Cambio en cada compás']].forEach(([n, t]) => { const b = document.createElement('button'); b.textContent = t; b.dataset.n = n; b.onclick = () => { every = n; store.set('every', n); progUI(); }; $('rEvery').append(b); });
 const segUI = [];
 function segment(el, obj, get, set) { for (const k in obj) { const b = document.createElement('button'); b.textContent = obj[k].name; b.onclick = () => { set(k); ui(); }; el.append(b); } const ui = () => { [...el.children].forEach((b, i) => b.setAttribute('aria-pressed', Object.keys(obj)[i] === get())); rUI(); }; segUI.push(ui); ui(); }
-function rUI() { $('rPatTxt').textContent = PAT[pat].txt[per]; [...$('rPat').children].forEach((b, i) => b.textContent = Object.values(PAT)[i][per].name); [...$('rProg').children].forEach((b, i) => b.hidden = Object.keys(PROG)[i] === (per === 3 ? 'bamba' : 'noche')); $('rBpmTxt').textContent = bpm; $('rBpm').value = bpm; $('latTxt').textContent = latText(); if (tab === 'ritmo' && !G) showChord(PROG[prog].seq[0]); }
+function rUI() { $('rPatTxt').textContent = PAT[pat].txt[per]; [...$('rPat').children].forEach((b, i) => b.textContent = Object.values(PAT)[i][per].name); $('rBpmTxt').textContent = bpm; $('rBpm').value = bpm; $('latTxt').textContent = latText(); progUI(); }
 segment($('rPat'), PAT, () => pat, k => { pat = k; store.set('pat', k); });
-segment($('rProg'), PROG, () => prog, k => { prog = k; store.set('prog', k); });
 function setPer(n) {
-  per = n; store.set('per', n); if (prog === 'noche' && n === 4) prog = 'bamba'; else if (prog === 'bamba' && n === 3) prog = 'noche'; store.set('prog', prog);
+  per = n; store.set('per', n);
   document.querySelectorAll('.meter').forEach(m => [...m.children].forEach((b, i) => b.setAttribute('aria-pressed', i + 3 === per)));
   segUI.forEach(f => f()); if (tab === 'manos') { mHome(); if (!$('mIntro').hidden) exText(); }
 }
@@ -762,8 +797,7 @@ function latText() { return A.lat === null ? 'Sin sincronizar: los aciertos pued
 $('calBtn').onclick = () => calibrate(t => $('latTxt').textContent = t);
 
 $('rStart').onclick = async () => {
-  if (A.calib) return; ctx(); await startMic(); const seq = PROG[prog].seq, song = PROG[prog].song, n = song ? seq.length : BARS;
-  const keys = Array.from({ length: n }, (_, b) => song ? seq[b] : seq[Math.floor(b / (seq.length === 4 ? 1 : 2)) % seq.length]);
+  if (A.calib) return; ctx(); await startMic(); const keys = progKeys();
   $('rSetup').style.display = 'none'; $('t-ritmo').append($('rPlay')); newGame({ P: { per, hits: PAT[pat][per].hits }, bpm, keys, loud: $('rClick').checked });
 };
 function newGame({ P, bpm, keys, loud, done }) {
@@ -800,10 +834,14 @@ function stopGame(done) {
     const n = g.hits.length, c = s => g.hits.filter(h => h.st === s).length, ok = c('ok'), d = [...g.devs].sort((a, b) => a - b), m = d.length ? Math.round(d[d.length >> 1] * 1000) : 0;
     const heard = g.bars.filter(b => b.n), right = heard.filter(b => b.ok * 2 >= b.n).length;
     $('rHead').textContent = !d.length ? 'No se oyó ningún golpe. Acerca el teléfono al cuatro y revisa el nivel del micrófono arriba.' : ok / n > .85 ? 'Muy parejo. Sube un poco la velocidad.' : Math.abs(m) > 40 ? `Tiendes a ${m < 0 ? 'adelantarte' : 'atrasarte'} unos ${Math.abs(m)} milisegundos.` : 'Vas encaminado. Repite a esta velocidad antes de subirla.';
-    $('rTable').innerHTML = [['Golpes a tiempo', `${ok} de ${n}`], ['Temprano o tarde', `${c('early')} / ${c('late')}`], ['Golpes que faltaron', c('miss')], ['Compases con el acorde correcto', `${right} de ${g.bars.length}`]].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+    const kinds = ORDER.filter(k => g.bars.some(b => b.key === k)), score = k => { const l = g.bars.filter(b => b.key === k && b.n); return [l.filter(b => b.ok * 2 >= b.n).length, l.length]; };
+    const perChord = kinds.length > 1 ? kinds.map(k => { const [o, t] = score(k); return [`Con ${DSP.CHORDS[k].name}`, `${o} de ${t}`]; }) : [];
+    const rated = kinds.map(k => [k, ...score(k)]).filter(x => x[2] >= 2), worst = rated.sort((a, b) => a[1] / a[2] - b[1] / b[2])[0], best = rated.at(-1);
+    if (kinds.length > 1 && worst && worst[1] / worst[2] < .75 && worst[1] / worst[2] + .2 < best[1] / best[2]) $('rHead').textContent += ` El acorde que más te cuesta es ${DSP.CHORDS[worst[0]].name}: practícalo solo y en Acordes antes de combinarlo.`;
+    $('rTable').innerHTML = [['Golpes a tiempo', `${ok} de ${n}`], ['Temprano o tarde', `${c('early')} / ${c('late')}`], ['Golpes que faltaron', c('miss')], ['Compases con el acorde correcto', `${right} de ${g.bars.length}`], ...perChord].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
     $('rResult').hidden = false; $('rStart').textContent = 'Repetir';
   } else if (done) { $('rHead').textContent = 'Sin micrófono la app marca el ritmo, pero no puede evaluarte.'; $('rTable').innerHTML = ''; $('rResult').hidden = false; }
-  shown = ''; if (tab === 'ritmo') { showChord(PROG[prog].seq[0]); document.querySelector('main').scrollTop = 0; }
+  shown = ''; if (tab === 'ritmo') { showChord(progKeys()[0]); document.querySelector('main').scrollTop = 0; }
 }
 const cv = $('lane'), cx = cv.getContext('2d'); let LW = 0, LH = 0;
 function sizeLane() { const r = cv.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1); if (!r.width) return; LW = r.width; LH = r.height; cv.width = LW * d; cv.height = LH * d; cx.setTransform(d, 0, 0, d, 0, 0); }
@@ -943,7 +981,7 @@ function handEnd(g, done) {
   if (U.length > 3 && W.length > 3) { const dif = median(W) - median(U); if (Math.abs(dif) > 6) tips.push({ n: 4, t: dif > 0 ? 'Los golpes hacia arriba suenan mucho más débiles' : 'Los golpes hacia abajo suenan mucho más débiles', d: dif > 0 ? 'Toca las cuatro cuerdas también al subir. Que el 1 se oiga un poco más, no el doble.' : 'Deja caer la mano con su peso al bajar, sin apretar el brazo.' }); }
   const spread = [U, W].some(a => { if (a.length < 8) return false; const q = [...a].sort((x, y) => x - y); return q[Math.floor(q.length * .85)] - q[Math.floor(q.length * .15)] > 10; });
   if (spread) tips.push({ n: 3, t: 'La fuerza cambia de un golpe a otro', d: 'Suele ser tensión. Suelta el hombro y la muñeca, y toca más suave.' });
-  if (g.extra >= 3 && g.extra > H.length * .12) tips.push({ n: g.extra, t: 'Suenan golpes de más', d: `Se oyeron ${g.extra} fuera de lugar. Cuando la mano vuelve por el aire, aléjala de las cuerdas.` });
+  if (g.extra >= 3 && g.extra > H.length * .12) tips.push({ n: g.extra, t: 'Suenan golpes de más', d: `Se oyeron ${g.extra} fuera de lugar. Cuando la mano vuelve por el aire, aléjala de las cuerdas. Si no tocaste de más, baja un poco el volumen del metrónomo.` });
   tips.sort((a, b) => b.n - a.n);
   const rows = [['Golpes a tiempo', `${ok} de ${H.length}`], ...(of('up').length ? [['Hacia abajo', `${of('down').filter(h => h.st === 'ok').length} de ${of('down').length}`], ['Hacia arriba', `${of('up').filter(h => h.st === 'ok').length} de ${of('up').length}`]] : []), ['Compás y velocidad', `${g.P.per} tiempos, ${g.bpm} pulsos`]];
   report({ pct, sub: `de tus golpes a tiempo, a ${g.bpm} pulsos por minuto`, say: pct >= 85 ? 'Muy parejo.' : pct >= PASS ? 'Ya lo tienes.' : pct >= 55 ? 'Va tomando forma. Repite antes de seguir.' : 'Baja la velocidad: primero parejo, después rápido.', tips: tips.slice(0, 3), rows });
