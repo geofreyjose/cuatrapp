@@ -29,7 +29,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .mic{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px;padding:0 4px;color:var(--hueso)}
 .mic:focus-visible{outline-color:var(--c4)}
 #micTxt{white-space:nowrap} .mic:not(.on) .level{display:none} .mic:not(.on) #micTxt{text-decoration:underline;text-underline-offset:3px}
-#miGo{position:sticky;bottom:12px;flex:none;z-index:1;box-shadow:0 10px 0 10px var(--araguaney)}
+#miGo{position:sticky;bottom:12px;flex:none;z-index:1;box-shadow:0 6px 0 6px var(--araguaney)}
 .level{width:54px;height:10px;border-radius:5px;background:var(--palisandro-2);overflow:hidden}
 .level i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:var(--c3)}
 #neck,#boca{display:block;width:100%;height:auto;max-height:38vh;touch-action:manipulation}
@@ -179,7 +179,7 @@ h2{font-size:20px;font-weight:800;margin:0 0 6px}
       <div class="field"><span id="l1">Golpes de la mano derecha</span><div class="seg" id="rPat" role="group" aria-labelledby="l1"></div><p class="small" id="rPatTxt"></p></div>
       <div class="field"><span id="l2">Acordes</span><div class="seg two" id="rProg" role="group" aria-labelledby="l2"></div></div>
       <label class="field"><span>Velocidad: <span id="rBpmTxt"></span> pulsos por minuto</span><input type="range" id="rBpm" min="40" max="130" step="5"></label>
-      <label class="check"><input type="checkbox" id="rClick"><span>Metrónomo sonando (usa audífonos con cable)</span></label>
+      <label class="check"><input type="checkbox" id="rClick" checked><span>Metrónomo sonando</span></label>
       <div class="row"><span class="small" id="latTxt" style="flex:1"></span><button class="alt-btn" id="calBtn" style="flex:none">Sincronizar</button></div>
       <button class="main-btn push" id="rStart">Empezar</button>
     </div>
@@ -197,7 +197,7 @@ h2{font-size:20px;font-weight:800;margin:0 0 6px}
     <textarea id="dOut" readonly hidden aria-label="Resultados de la prueba"></textarea>
     <div class="row push"><button class="alt-btn" id="dSkip" hidden>Saltar paso</button><button class="alt-btn" id="dCopy" hidden>Copiar resultados</button></div>
     <button class="main-btn" id="dGo">Empezar la prueba</button>
-    <p class="small">Versión 3, 17 de diciembre de 2026</p>
+    <p class="small">Versión 4, 17 de diciembre de 2026</p>
   </section>
 </main>
 
@@ -346,8 +346,10 @@ const DSP = (() => {
   class Onsets {
     constructor(sr) {
       this.sr = sr; this.N = 1024; this.hop = 256; this.buf = new Float32Array(0); this.pos = 0;
-      this.frames = []; this.flux = []; this.ref = 0.02; this.floor = 0.01; this.last = -1e9; this.rms = 0;
+      this.frames = []; this.flux = []; this.ref = 0.02; this.floor = 0.01; this.last = -1e9; this.rms = 0; this.low = false;
     }
+    // Con el metrónomo sonando solo se mira por debajo de 3 kHz: el clic está por encima y no cuenta como golpe.
+    lowBand(on) { if (this.low !== on) { this.low = on; this.frames = []; } }
     // Recibe bloques seguidos; devuelve índices de muestra donde empieza cada golpe.
     push(chunk) {
       const b = new Float32Array(this.buf.length + chunk.length); b.set(this.buf); b.set(chunk, this.buf.length);
@@ -356,9 +358,10 @@ const DSP = (() => {
         const y = new Float32Array(this.N); let e = 0;
         for (let i = 0; i < this.N; i++) y[i] = b[o + i] * w[i];
         for (let i = this.N - this.hop; i < this.N; i++) e += b[o + i] * b[o + i];
-        const rms = Math.sqrt(e / this.hop); this.rms = rms;
+        let rms = Math.sqrt(e / this.hop); this.rms = rms;
+        const mag = fftMag(y, this.N), k0 = 4, k1 = this.low ? Math.round(3000 * this.N / this.sr) : 190, L = new Float32Array(190); let mx = 0;
+        if (this.low) { let p = 0; for (let k = k0; k < k1; k++) p += mag[k] * mag[k]; rms = Math.sqrt(2 * p / (this.N * this.N * 0.375)); }
         this.floor = Math.max(1e-5, Math.min(this.floor * 1.0003, rms));
-        const mag = fftMag(y, this.N), k0 = 4, k1 = 190, L = new Float32Array(k1); let mx = 0;
         for (let k = k0; k < k1; k++) if (mag[k] > mx) mx = mag[k];
         this.ref = Math.max(this.ref * 0.9992, mx, 0.15);
         for (let k = k0; k < k1; k++) L[k] = Math.log1p(60 * mag[k] / this.ref);
@@ -380,6 +383,13 @@ const DSP = (() => {
       }
       this.buf = b.slice(o); this.pos += o; return out;
     }
+  }
+
+  // Fuerza de un golpe en dB, sin contar el clic del metrónomo.
+  function strength(x, sr) {
+    const w = hann(x.length), y = new Float32Array(x.length); for (let i = 0; i < x.length; i++) y[i] = x[i] * w[i];
+    const mag = fftMag(y, 4096); let p = 0; for (let k = 8; k < 3000 * 4096 / sr; k++) p += mag[k] * mag[k];
+    return 10 * Math.log10(2 * p / (x.length * x.length * 0.375) + 1e-12);
   }
 
   // Caída del sonido en dB entre el ataque y ~0,2 s después: distingue abierto de trancado.
@@ -407,7 +417,7 @@ const DSP = (() => {
     return out;
   }
 
-  return { OPEN, CHORDS, OTHERS, hz, fftMag, pitchVector, judgeChord, pluck, pitch, cents, Onsets, decay, strum };
+  return { OPEN, CHORDS, OTHERS, hz, fftMag, pitchVector, judgeChord, pluck, pitch, cents, Onsets, strength, decay, strum };
 })();
 if (typeof module !== 'undefined') module.exports = DSP;
 
@@ -480,6 +490,12 @@ function play(buf) {
 function click(t, high) {
   const c = A.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = high ? 1900 : 1300;
   g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .035); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .04); return o;
+}
+// Metrónomo: tono agudo y suave al entrar, fuera de la zona donde se escucha el cuatro (menos de 3 kHz).
+const tickCurve = v => Float32Array.from({ length: 64 }, (_, i) => { const t = i / 63; return v * (t < .12 ? .5 - .5 * Math.cos(Math.PI * t / .12) : Math.exp(-5 * (t - .12)) * (1 - t)); });
+function tick(t, kind) { // 'uno', 'pulso' o 'medio'
+  const c = A.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.value = kind === 'uno' ? 5200 : 4200; g.gain.value = 0;
+  g.gain.setValueCurveAtTime(tickCurve(kind === 'uno' ? .9 : kind === 'pulso' ? .6 : .2), t, kind === 'uno' ? .07 : .05); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .08); return o;
 }
 function micUI() {
   $('micBtn').classList.toggle('on', A.on); $('micTxt').textContent = A.on ? 'Escuchando' : 'Activar micrófono';
@@ -724,7 +740,11 @@ function newGame({ P, bpm, keys, loud, done }) {
   G = { spb, P, start, bar: P.per * spb, hits: [], bars: [], extra: 0, devs: [], clicks: [], listening: A.on, hand: !!done, done, bpm };
   keys.forEach((key, b) => { G.bars.push({ key, ok: 0, n: 0 }); P.hits.forEach(([bt, dir]) => G.hits.push({ t: start + b * G.bar + bt * spb, dir, bar: b, st: null })); });
   G.win = Math.min(.14, P.hits.length > 3 ? spb / 4.2 : spb / 3); G.good = Math.min(.065, G.win * .6); G.end = start + n * G.bar;
-  for (let i = -COUNT; i < (loud ? n * P.per : 0); i++) G.clicks.push(click(start + i * spb, ((i % P.per) + P.per) % P.per === 0));
+  for (let i = -COUNT; i < (loud ? n * P.per : 0); i++) {
+    G.clicks.push(tick(start + i * spb, ((i % P.per) + P.per) % P.per === 0 ? 'uno' : 'pulso'));
+    if (P.hits.length > 3) G.clicks.push(tick(start + (i + .5) * spb, 'medio'));
+  }
+  if (A.det) A.det.lowBand(true);
   $('rPlay').hidden = false; $('rJudge').style.visibility = 'hidden'; sizeLane(); lastV = 0;
   document.querySelector('main').scrollTop = 0; keepAwake();
 }
@@ -735,14 +755,14 @@ function gameStrum(at, idx) {
   if (!h) { if (t > g.start - .1 && t < g.end) g.extra++; return; }
   const d = t - h.t; g.devs.push(d); h.st = Math.abs(d) <= g.good ? 'ok' : d < 0 ? 'early' : 'late'; judge(h.st);
   h.d = d;
-  if (g.hand) { when(idx + Math.floor(.08 * A.sr), () => { const x = slice(idx, Math.floor(.075 * A.sr)); let e = 0; for (const q of x) e += q * q; h.db = 10 * Math.log10(e / x.length + 1e-12); }); return; }
+  if (g.hand) { when(idx + Math.floor(.08 * A.sr), () => { h.db = DSP.strength(slice(idx, Math.floor(.075 * A.sr)), A.sr); }); return; }
   const i = g.hits.indexOf(h), nxt = g.hits[i + 1], room = nxt ? Math.floor((nxt.t - h.t - .05) * A.sr) : FULL, len = Math.max(4096, Math.min(FULL, room));
   when(idx + LEAD() + len, () => { const r = DSP.judgeChord(slice(idx + LEAD(), len), A.sr, g.bars[h.bar].key); if (r.clear) { g.bars[h.bar].n++; if (r.ok) g.bars[h.bar].ok++; } });
 }
 const JT = { ok: ['A tiempo', 'ok'], early: ['Temprano', ''], late: ['Tarde', ''], miss: ['Faltó', 'no'] };
 function judge(st) { const e = $('rJudge'); e.style.visibility = 'visible'; e.textContent = JT[st][0]; e.className = 'tag ' + JT[st][1]; }
 function stopGame(done) {
-  const g = G; G = null; g.clicks.forEach(o => { try { o.stop(); } catch (e) {} }); letSleep();
+  const g = G; G = null; if (A.det) A.det.lowBand(false); g.clicks.forEach(o => { try { o.stop(); } catch (e) {} }); letSleep();
   if (g.hand) { $('rPlay').hidden = true; return g.done(g, done); }
   $('rSetup').style.display = 'contents'; $('rPlay').hidden = true; $('rResult').hidden = true; $('rStart').textContent = 'Empezar';
   if (done && g.listening) {
@@ -828,7 +848,7 @@ function mHome() {
 }
 function openEx(e) {
   ex = e; $('miName').textContent = e.name; $('miHow').textContent = e.how;
-  $('miTip').textContent = e.hand === 'der' ? 'Apoya la mano izquierda sobre las cuerdas sin apretarlas. Sonará seco, y así piensas solo en la derecha. Cuando te salga, repítelo con las cuerdas al aire.'
+  $('miTip').textContent = e.hand === 'der' ? 'Sigue el metrónomo con el oído: el clic más agudo es el 1. Apoya la mano izquierda sobre las cuerdas sin apretarlas, para que suenen secas y pienses solo en la derecha.'
     : e.id === 'i3' ? 'Deja un espacio entre la palma y el mástil: los dedos caen de punta y no rozan las otras cuerdas.' : 'Pisa con la punta del dedo. Cuanto más cerca de la barra, menos fuerza necesitas.';
   $('miSpeed').hidden = e.hand !== 'der'; $('miLat').textContent = latText(); miUI(); mView('intro');
   if (e.hand === 'der') restHand(); else { const s = steps(e)[0]; s.chord ? showChord(s.chord) : showFinger(s.s, s.f, s.d); }
@@ -842,7 +862,7 @@ async function startEx() {
   if (A.calib) return; if (!await startMic()) { $('miHow').textContent = A.error; mView('intro'); return; }
   if (ex.hand === 'der') {
     const bpm = exBpm(ex), n = Math.max(8, Math.round(45 / (180 / bpm))); mView('der'); $('mPlay').append($('rPlay'));
-    newGame({ P: { per: 3, hits: ex.hits }, bpm, keys: Array(n).fill(null), done: handEnd });
+    newGame({ P: { per: 3, hits: ex.hits }, bpm, keys: Array(n).fill(null), loud: true, done: handEnd });
   } else { M = { list: steps(ex), i: -1, log: [], since: 0 }; mView('izq'); keepAwake(); fingerNext(); }
 }
 
@@ -880,8 +900,8 @@ function handEnd(g, done) {
   if (up >= 2 && up / of('up').length > .12) tips.push({ n: up, t: 'Los golpes hacia arriba se pierden', d: `Faltaron ${up} de ${of('up').length}. Gira la muñeca y deja que la uña del pulgar roce las cuatro cuerdas, sin engancharlas.` });
   if (down >= 2 && down / of('down').length > .12) tips.push({ n: down, t: 'Los golpes hacia abajo se pierden', d: `Faltaron ${down} de ${of('down').length}. Empieza el movimiento un poco antes, para llegar a las cuerdas justo en el número.` });
   const m = median(heard.map(h => h.e)) * 1000, half = heard.length >> 1, drift = (median(heard.slice(half).map(h => h.e)) - median(heard.slice(0, half).map(h => h.e))) * 1000;
-  if (Math.abs(drift) > 35) tips.push({ n: 6, t: drift < 0 ? 'Te vas acelerando' : 'Te vas quedando atrás', d: drift < 0 ? 'Los golpes del final llegaron cada vez antes. Cuenta en voz alta: uno, dos, tres.' : 'Los golpes del final llegaron cada vez después. Baja la velocidad y suelta el hombro.' });
-  else if (Math.abs(m) > 35) tips.push({ n: 6, t: m < 0 ? 'Te adelantas' : 'Llegas tarde', d: `Unos ${Math.abs(Math.round(m))} milisegundos en promedio. ${m < 0 ? 'Espera a que la flecha toque la línea.' : 'Empieza a mover la mano antes de que la flecha llegue a la línea.'}` });
+  if (Math.abs(drift) > 35) tips.push({ n: 6, t: drift < 0 ? 'Te vas acelerando' : 'Te vas quedando atrás', d: drift < 0 ? 'Los golpes del final llegaron cada vez antes. Cuenta en voz alta con el metrónomo: uno, dos, tres.' : 'Los golpes del final llegaron cada vez después. Baja la velocidad y suelta el hombro.' });
+  else if (Math.abs(m) > 35) tips.push({ n: 6, t: m < 0 ? 'Te adelantas' : 'Llegas tarde', d: `Unos ${Math.abs(Math.round(m))} milisegundos en promedio. ${m < 0 ? 'Deja que el clic llegue y golpea con él, no antes.' : 'Empieza a mover la mano antes del clic, para llegar a las cuerdas junto con él.'}` });
   const db = d => heard.filter(h => h.dir === d && h.db !== undefined).map(h => h.db), U = db('up'), W = db('down');
   if (U.length > 3 && W.length > 3) { const dif = median(W) - median(U); if (Math.abs(dif) > 6) tips.push({ n: 4, t: dif > 0 ? 'Los golpes hacia arriba suenan mucho más débiles' : 'Los golpes hacia abajo suenan mucho más débiles', d: dif > 0 ? 'Toca las cuatro cuerdas también al subir. Que el 1 se oiga un poco más, no el doble.' : 'Deja caer la mano con su peso al bajar, sin apretar el brazo.' }); }
   const spread = [U, W].some(a => { if (a.length < 8) return false; const q = [...a].sort((x, y) => x - y); return q[Math.floor(q.length * .85)] - q[Math.floor(q.length * .15)] > 10; });
