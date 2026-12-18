@@ -82,6 +82,7 @@ nav button:focus-visible{outline-color:var(--c4);outline-offset:-4px}
   #lane{height:130px;margin-top:-10px}
   .score b{font-size:26px}
   .big{font-size:44px}
+  body.noneck{grid-template-columns:1fr;grid-template-rows:auto 1fr auto} body.noneck .mast{grid-row:auto}
 }
 h2{font-size:20px;font-weight:800;margin:0 0 6px}
 #resPct{white-space:nowrap;outline:none}
@@ -100,9 +101,18 @@ h2{font-size:20px;font-weight:800;margin:0 0 6px}
 .songs{margin:0;padding:0;list-style:none} .songs li{padding:8px 0;border-bottom:1px solid #2a0f0b40} .songs b{display:block}
 .seg.two{flex-wrap:wrap} .seg.two button{flex:1 1 45%}
 #rSong[aria-pressed=true]{background:var(--palisandro);color:var(--hueso)}
+.hero{background:var(--palisandro);color:var(--hueso);border-radius:16px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px}
+.hero-t{font-weight:800;font-size:clamp(32px,10vw,46px);line-height:1;letter-spacing:-.02em;color:var(--araguaney)}
+.hero .steps{background:var(--palisandro-2)} .hero .steps i{background:var(--c3)}
+.hero .main-btn{background:var(--araguaney);color:var(--tinta)} .hero .main-btn:active{background:var(--araguaney-claro)}
+.hero :focus-visible{outline-color:var(--araguaney)}
+#t-inicio{gap:22px}
+body.noneck #neck,body.noneck #boca{display:none!important}
+body.noneck .mast{padding-bottom:4px}
+.songs li{font-size:15px}
 </style>
 </head>
-<body>
+<body class="noneck">
 <header class="mast">
   <div class="bar"><b>Cambur Pintón</b>
     <button class="mic" id="micBtn"><span id="micTxt">Activar micrófono</span><span class="level" aria-hidden="true"><i id="lvl"></i></span></button>
@@ -113,10 +123,22 @@ h2{font-size:20px;font-weight:800;margin:0 0 6px}
 
 <main>
   <section id="t-inicio">
-    <div class="big" style="font-size:40px">¿Qué practicas hoy?</div>
-    <p class="small">El micrófono está apagado. Se enciende al practicar y se apaga cuando sales de la app o pasas dos minutos sin tocar.</p>
-    <div id="hList"></div>
-    <p class="small push">Versión 7, 17 de diciembre de 2026</p>
+    <div class="hero">
+      <p id="hKick">Hoy toca</p>
+      <div class="hero-t" id="hNext"></div>
+      <p id="hWhere"></p>
+      <div class="steps"><i id="hBar"></i></div>
+      <button class="main-btn" id="hGo">Continuar</button>
+    </div>
+    <div><h2>Clases</h2><div id="hClasses"></div><p class="small" style="margin-top:8px">Aquí irán apareciendo las clases nuevas, con más acordes y ritmos.</p></div>
+    <div><h2>Herramientas</h2><div id="hTools"></div></div>
+    <div><h2>Tu práctica</h2><table id="hStats"></table></div>
+    <div><h2>Próximamente</h2><ul class="songs">
+      <li><b>Perfiles</b>Que cada persona de la casa tenga su propio avance.</li>
+      <li><b>Logros y metas</b>Rachas de práctica y desafíos por clase.</li>
+    </ul></div>
+    <p class="small">El micrófono está apagado en esta pantalla. Se enciende al practicar y se apaga cuando sales de la app o pasas dos minutos sin tocar.</p>
+    <p class="small">Versión 8, 18 de diciembre de 2026</p>
   </section>
 
   <section id="t-afinar" hidden>
@@ -1123,16 +1145,39 @@ function dEnd() {
 $('dCopy').onclick = async () => { const b = $('dCopy'); try { await navigator.clipboard.writeText($('dOut').value); b.textContent = 'Resultados copiados'; } catch (e) { $('dOut').focus(); $('dOut').select(); b.textContent = 'Texto seleccionado'; } setTimeout(() => b.textContent = 'Copiar resultados', 2000); };
 
 /* ================= Inicio ================= */
+function rowBtn(name, sub, info, act, hot) {
+  const b = document.createElement('button'), sp = document.createElement('span'), h = document.createElement('b'), i = document.createElement('i');
+  b.className = 'ex' + (hot ? ' next' : ''); h.textContent = name; sp.append(h, sub); i.textContent = info; b.append(sp, i); b.onclick = act; return b;
+}
 function homeList() {
-  const res = store.get('m1', {}), done = e => res[e.id]?.best >= PASS || res[e.id + '/4']?.best >= PASS, n = EX.filter(done).length, next = EX.find(e => !done(e)), last = store.get('hist', []).at?.(-1);
-  const rows = [
-    ['afinar', 'Afinar', 'Siempre antes de tocar', ''],
-    ['manos', 'Módulo 1: tus manos', next ? `Sigue: ${next.name}` : 'Golpes y ubicación de los dedos', `${n} de ${EX.length}`],
-    ['acordes', 'Módulo 2: acordes', 'Re, Sol y La7, y cambios entre ellos', last ? last.pct + ' %' : ''],
-    ['ritmo', 'Ritmo', 'Golpes y acordes juntos, al compás', ''],
-    ['prueba', 'Prueba de escucha', 'Revisa si la app oye bien tu cuatro', ''],
-  ], hot = next ? 'manos' : 'acordes';
-  $('hList').replaceChildren(...rows.map(([t, name, sub, info]) => { const b = document.createElement('button'), s = document.createElement('span'), h = document.createElement('b'), i = document.createElement('i'); b.className = 'ex' + (t === hot ? ' next' : ''); h.textContent = name; s.append(h, sub); i.textContent = info; b.append(s, i); b.onclick = () => go(t); return b; }));
+  const res = store.get('m1', {}), done = e => res[e.id]?.best >= PASS || res[e.id + '/4']?.best >= PASS, n = EX.filter(done).length, next = EX.find(e => !done(e)), hist = store.get('hist', []);
+  const tried = EX.filter(e => res[e.id] || res[e.id + '/4']).length;
+  $('hKick').textContent = next ? (tried ? 'Sigue donde quedaste' : 'Para empezar') : 'Módulo 1 superado';
+  $('hNext').textContent = next ? next.name : 'Cambios de acordes';
+  $('hWhere').textContent = next ? `Módulo 1, ${next.hand === 'der' ? 'mano derecha' : 'mano izquierda'}. ${n} de ${EX.length} ejercicios superados.` : 'Módulo 2: practica Re, Sol y La7 contra el reloj.';
+  $('hBar').style.transform = `scaleX(${n / EX.length})`;
+  $('hGo').textContent = tried || !next ? 'Continuar' : 'Empezar';
+  $('hGo').onclick = () => { if (next) { go('manos'); openEx(next); } else go('acordes'); };
+  const last = hist.at?.(-1);
+  $('hClasses').replaceChildren(
+    rowBtn('Módulo 1: tus manos', 'Golpes de la mano derecha y ubicación de los dedos', `${n} de ${EX.length}`, () => go('manos')),
+    rowBtn('Módulo 2: acordes', 'Re, Sol y La7, y cambios entre ellos', last ? last.pct + ' %' : '', () => go('acordes')),
+    rowBtn('Ritmo', 'Golpes y acordes juntos, al compás, y canciones', '', () => go('ritmo')));
+  $('hTools').replaceChildren(
+    rowBtn('Afinar', 'Siempre antes de tocar', '', () => go('afinar')),
+    rowBtn('Prueba de escucha', 'Revisa si la app oye bien tu cuatro', '', () => go('prueba')));
+  const best = hist.length ? Math.max(...hist.map(h => h.pct)) : null;
+  const rows = [['Ejercicios del Módulo 1 superados', `${n} de ${EX.length}`], ['Prácticas de acordes completas', hist.length]];
+  if (best !== null) rows.push(['Mejor resultado en acordes', best + ' %']);
+  $('hStats').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+}
+// El diapasón solo aparece donde se toca el cuatro.
+function needNeck() {
+  if (tab === 'inicio') return false;
+  if (tab === 'acordes') return $('chRes').hidden;
+  if (tab === 'manos') return $('mHome').hidden && $('mRes').hidden;
+  if (tab === 'prueba') return !!D;
+  return true;
 }
 
 /* ================= Navegación y ciclo ================= */
@@ -1152,6 +1197,7 @@ function frame(now) {
   if (tab === 'afinar') tuneTick(now);
   if (race) { if (now >= race.end) endRace(); else $('hTime').textContent = clock(race.end - now); }
   if (G) gameTick(now);
+  const hide = !needNeck(); if (document.body.classList.contains('noneck') !== hide) document.body.classList.toggle('noneck', hide);
   drawStrings(now);
 }
 setPer(per); go('inicio'); requestAnimationFrame(frame);
