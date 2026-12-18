@@ -150,11 +150,14 @@ details.nivel>div{padding:0 0 10px}
 #t-inicio,#t-config{gap:22px}
 body.noneck #neck,body.noneck #boca{display:none!important}
 body.noneck .mast{padding-bottom:4px}
+.gate{background:var(--field);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px} .gate>b{font-size:18px} .gate>span{font-size:15px;color:var(--muted)}
+.gate .main-btn{min-height:48px;font-size:17px}
+.ex.done i{color:var(--fill)}
 </style>
 </head>
 <body class="noneck">
 <header class="mast">
-  <div class="bar"><button class="gear" id="menuBtn" aria-label="Menú" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="logo" role="img" aria-label="Cambur Pintón"><span id="micMood" class="logo-c"></span><span class="logo-t" aria-hidden="true"><span><i style="color:#FFD23F">cam</i><i style="color:#35D0BA">bur</i></span><span><i style="color:#FF7A66">pin</i><i style="color:#D9C7FF">tón</i></span></span></span>
+  <div class="bar"><button class="gear" id="menuBtn" aria-label="Menú" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="logo" role="img" aria-label="Cambur Pintón"><span id="logoC" class="logo-c"></span><span class="logo-t" aria-hidden="true"><span><i style="color:#FFD23F">cam</i><i style="color:#35D0BA">bur</i></span><span><i style="color:#FF7A66">pin</i><i style="color:#D9C7FF">tón</i></span></span></span>
     <button class="mic" id="micBtn"><span id="micTxt">Activar micrófono</span><span class="level" aria-hidden="true"><i id="lvl"></i></span></button>
 
   </div>
@@ -176,12 +179,34 @@ body.noneck .mast{padding-bottom:4px}
       <div class="hstats" id="hStats"></div>
       <button class="main-btn" id="hGo">Continuar</button>
     </div>
-    <div><h2>Programa</h2><p class="small muted" style="margin-bottom:6px">Basado en el Método de Iniciación al Cuatro de El Sistema. Cada nivel es una etapa de Camburito.</p><div id="hProgram"></div></div>
     <div><h2>Próximamente</h2><ul class="songs">
       <li><b>Perfiles</b>Que cada persona de la casa tenga su propio avance.</li>
       <li><b>Logros y metas</b>Rachas de práctica y desafíos por clase.</li>
     </ul></div>
     <p class="small muted">El micrófono está apagado en esta pantalla. Se enciende al practicar y se apaga cuando sales de la app o pasas dos minutos sin tocar.</p>
+  </section>
+
+  <section id="t-programa" hidden>
+    <div class="big" style="font-size:40px">Programa</div>
+    <p class="small muted">Basado en el Método de Iniciación al Cuatro de El Sistema. Cada nivel es una etapa de Camburito.</p>
+    <div id="hProgram"></div>
+  </section>
+
+  <section id="t-clase" hidden>
+    <div><p class="kicker" id="kNum"></p><div class="big" id="kName" style="font-size:36px;line-height:1.05"></div></div>
+    <p id="kGoal"></p>
+    <div><p class="small" id="kProg" style="margin-bottom:6px"></p><div class="steps"><i id="kBar"></i></div></div>
+    <div class="gate" id="kGate"><b>Antes de empezar, afina tu cuatro</b><span>Te lo pregunto una vez por sesión.</span>
+      <div class="row"><button class="main-btn" id="kTune" style="flex:1">Afinar</button><button class="alt-btn" id="kTuned">Ya está afinado</button></div></div>
+    <div><h2>Pasos</h2><div id="kSteps"></div></div>
+    <p class="small muted" id="kSoon"></p>
+    <button class="alt-btn push" id="kBack" style="flex:none">Volver al programa</button>
+  </section>
+
+  <section id="t-libre" hidden>
+    <div class="big" style="font-size:40px">Práctica libre</div>
+    <p class="small muted">Repite lo que quieras, sin afectar tu avance en el programa.</p>
+    <div id="lList"></div>
   </section>
 
   <section id="t-config" hidden>
@@ -191,7 +216,7 @@ body.noneck .mast{padding-bottom:4px}
     <div class="field"><h2>Metrónomo</h2><div class="seg snd" role="group" aria-label="Sonido del metrónomo"></div>
       <label class="field"><span>Volumen del metrónomo: <span class="volTxt"></span></span><input type="range" class="vol" min="20" max="100" step="10"></label></div>
     <div><h2>Acerca de</h2><p class="small">Programa basado en el <i>Método de Iniciación al Cuatro</i>, de Luis Orlando Briceño y Mayra León (Fundación Musical Simón Bolívar, 2017). Los ejercicios y textos de esta app son propios.</p>
-      <p class="small muted" style="margin-top:8px">Versión 11, 18 de diciembre de 2026</p></div>
+      <p class="small muted" style="margin-top:8px">Versión 12, 18 de diciembre de 2026</p></div>
   </section>
 
   <section id="t-afinar" hidden>
@@ -201,12 +226,13 @@ body.noneck .mast{padding-bottom:4px}
     <p class="small">Si la app confunde dos cuerdas, toca en el diapasón la que estás afinando.</p>
     <div class="row push"><button class="alt-btn" id="tuAuto" hidden>Detectar sola</button><button class="alt-btn" id="tuRef">Escuchar la cuerda</button></div>
     <button class="main-btn needmic">Activar micrófono</button>
+    <button class="main-btn" id="tuBack" hidden>Listo, volver a la clase</button>
   </section>
 
   <section id="t-manos" hidden>
     <div id="mHome" class="stack">
       <div class="big" style="font-size:40px">Tus manos</div>
-      <p class="kicker">Ejercicios del programa para cada mano.</p>
+      <p class="kicker">Práctica libre: repite cualquier ejercicio de las clases.</p>
       <div id="mGroups" class="stack"></div>
     </div>
     <div id="mIntro" hidden style="display:contents">
@@ -240,10 +266,10 @@ body.noneck .mast{padding-bottom:4px}
 
   <section id="t-acordes" hidden>
     <div id="chMenu" class="stack">
-      <div class="big" style="font-size:40px">Acordes</div>
-      <p class="kicker">Clase 7: Re, Sol y La7, la progresión I–IV–V7.</p>
-      <div><h2>Practica un acorde</h2><div id="chList"></div></div>
-      <div class="field"><h2>Práctica de cambios</h2><p class="small muted">Rasgueas cada acorde que aparece; si suena bien, pasa al siguiente.</p><div class="seg" id="chLen" role="group" aria-label="Duración de la práctica"></div></div>
+      <div class="big" style="font-size:40px" id="chTitle">Acordes</div>
+      <p class="kicker" id="chKick"></p>
+      <div id="chListBox"><h2>Practica un acorde</h2><div id="chList"></div></div>
+      <div class="field"><h2 id="chLenH">Práctica de cambios</h2><p class="small muted" id="chLenTxt">Rasgueas cada acorde que aparece; si suena bien, pasa al siguiente.</p><div class="seg" id="chLen" role="group" aria-label="Duración de la práctica"></div></div>
       <p class="say" id="chMenuSay" aria-live="polite" style="min-height:0"></p>
     </div>
     <div id="chPlay" style="display:contents">
@@ -267,17 +293,19 @@ body.noneck .mast{padding-bottom:4px}
   <section id="t-ritmo" hidden>
     <div id="rSetup" style="display:contents">
       <div id="rResult" hidden><div class="row" style="align-items:flex-start"><span class="mood lg" id="rMood" aria-hidden="true"></span><p class="say" id="rHead" style="flex:1"></p></div><table id="rTable"></table></div>
-      <div class="field"><span id="l1">Golpes de la mano derecha</span><div class="seg" id="rPat" role="group" aria-labelledby="l1"></div><p class="small" id="rPatTxt"></p></div>
-      <div class="field"><span id="l2">Acordes: toca uno, dos o los tres</span><div class="seg" id="rChords" role="group" aria-labelledby="l2"></div>
+      <div id="rClassInfo" hidden><div class="big" id="rcName" style="font-size:36px;line-height:1.05"></div><p class="say" id="rcHow" style="min-height:0;margin-top:8px"></p></div>
+      <div class="field rFree"><span id="l1">Golpes de la mano derecha</span><div class="seg" id="rPat" role="group" aria-labelledby="l1"></div><p class="small" id="rPatTxt"></p></div>
+      <div class="field rFree"><span id="l2">Acordes: toca uno, dos o los tres</span><div class="seg" id="rChords" role="group" aria-labelledby="l2"></div>
         <button class="alt-btn" id="rSong" style="flex:none" aria-pressed="false"></button>
         <div class="seg" id="rEvery" role="group" aria-label="Cada cuánto cambia el acorde"></div>
         <p class="small" id="rProgTxt"></p></div>
       <label class="field"><span>Velocidad: <span id="rBpmTxt"></span> pulsos por minuto</span><input type="range" id="rBpm" min="40" max="130" step="5"></label>
-      <label class="check"><input type="checkbox" id="rClick" checked><span>Metrónomo sonando</span></label>
+      <label class="check rFree"><input type="checkbox" id="rClick" checked><span>Metrónomo sonando</span></label>
       <div class="seg snd" role="group" aria-label="Sonido del metrónomo"></div>
         <label class="field"><span>Volumen del metrónomo: <span class="volTxt"></span></span><input type="range" class="vol" min="20" max="100" step="10"></label>
       <div class="row"><span class="small" id="latTxt" style="flex:1"></span><button class="alt-btn" id="calBtn" style="flex:none">Sincronizar</button></div>
       <button class="main-btn push" id="rStart">Empezar</button>
+      <button class="alt-btn" id="rBack" style="flex:none" hidden>Volver a la clase</button>
     </div>
     <div class="playing" id="rPlay" hidden>
       <canvas id="lane" aria-label="Golpes que se acercan a la línea"></canvas>
@@ -297,7 +325,7 @@ body.noneck .mast{padding-bottom:4px}
 </main>
 
 <nav aria-label="Secciones">
-  <button data-tab="inicio" aria-current="page">Inicio</button><button data-tab="manos">Manos</button><button data-tab="acordes">Acordes</button><button data-tab="ritmo">Ritmo</button>
+  <button data-tab="inicio" aria-current="page">Inicio</button><button data-tab="programa">Programa</button><button data-tab="libre">Práctica libre</button>
 </nav>
 
 <script>
@@ -525,6 +553,7 @@ const COLORS = ['#FFD23F', '#35D0BA', '#FF7A66', '#D9C7FF'];
 const STR = [['cam', 'La', '4ª'], ['bur', 'Re', '3ª'], ['pin', 'Fa♯', '2ª'], ['tón', 'Si', '1ª']];
 const FINGER = ['', 'índice', 'medio', 'anular', 'meñique'];
 let tab = 'inicio';
+let ctxClass = null, ctxStep = null, tunedSession = false; // clase y paso en curso; afinación confirmada en esta sesión
 
 /* ================= Camburito ================= */
 // Etapas: verde, pinton, punto. Estados: feliz, animo, dormido, escucha, celebra.
@@ -641,7 +670,7 @@ document.querySelectorAll('.vol').forEach(e => e.oninput = () => {
 });
 volUI();
 function micUI() {
-  const b = $('micBtn'), home = tab === 'inicio' || tab === 'config'; b.classList.toggle('on', A.on); b.disabled = home; b.setAttribute('aria-label', A.on ? 'Escuchando. Tocar para apagar el micrófono' : home ? 'Micrófono apagado' : 'Activar micrófono'); $('micTxt').textContent = A.on ? 'Escuchando' : home ? 'Micro apagado' : 'Activar micro'; setMood('micMood', A.on ? 'escucha' : 'dormido');
+  const b = $('micBtn'), home = MENUS.includes(tab); b.classList.toggle('on', A.on); b.disabled = home; b.setAttribute('aria-label', A.on ? 'Escuchando. Tocar para apagar el micrófono' : home ? 'Micrófono apagado' : 'Activar micrófono'); $('micTxt').textContent = A.on ? 'Escuchando' : home ? 'Micro apagado' : 'Activar micro';
   document.querySelectorAll('.needmic').forEach(b => b.hidden = A.on);
   if (A.error) { $('tuSay').textContent = A.error; $('chSay').textContent = A.error; }
   else if (A.on) { $('tuSay').textContent = 'Pulsa una cuerda y déjala sonar.'; if (!race) chIdle(); }
@@ -703,6 +732,7 @@ function drawStrings(now) {
 
 /* ================= Afinador ================= */
 let tuLock = -1, tuActive = -1, tuHist = [], tuGood = 0, tuSeen = 0, tuNext = 0; const tuned = new Set();
+function tuView() { $('tuBack').hidden = !ctxClass; }
 function tapString(s) { if (tab !== 'afinar') return; tuLock = tuActive = s; tuHist = []; tuGood = 0; $('tuAuto').hidden = false; $('tuName').textContent = STR[s][1]; $('tuTag').hidden = true; $('tuSay').textContent = `Afinando solo la ${STR[s][2]} cuerda, ${STR[s][0]}.`; }
 $('tuAuto').onclick = () => { tuLock = tuActive = -1; tuHist = []; $('tuAuto').hidden = true; $('tuName').textContent = 'Afinar'; $('tuTag').hidden = true; $('tuSay').textContent = 'Pulsa una cuerda y déjala sonar.'; };
 $('tuRef').onclick = () => { ctx(); const s = tuActive < 0 ? 0 : tuActive; tuActive = s; $('tuName').textContent = STR[s][1]; play(DSP.strum([0, 0, 0, 0], A.sr, { mute: [0, 1, 2, 3].filter(i => i !== s), seed: 5, spread: 0 })); };
@@ -718,7 +748,7 @@ function tuneTick(now) {
   const m = [...tuHist].sort((a, b) => a - b)[tuHist.length >> 1], ok = Math.abs(m) <= 6;
   $('needle').style.transform = `translateX(${Math.max(-50, Math.min(50, m)) / 50 * ($('needle').parentNode.clientWidth / 2 - 4)}px)`;
   $('tuName').textContent = STR[s][1]; const tag = $('tuTag'); tag.hidden = false; tag.className = 'tag push ' + (ok ? 'ok' : 'no'); tag.textContent = ok ? 'Afinada' : m < 0 ? 'Baja' : 'Alta';
-  tuGood = ok ? tuGood + 1 : 0; if (tuGood > 5) tuned.add(s);
+  tuGood = ok ? tuGood + 1 : 0; if (tuGood > 5) { tuned.add(s); if (tuned.size === 4) tunedSession = true; }
   const left = STR.filter((_, i) => !tuned.has(i)).map(x => x[0]);
   $('tuSay').textContent = ok ? (left.length ? `La ${STR[s][2]} cuerda está lista. Falta: ${left.join(', ')}.` : 'Las cuatro cuerdas están afinadas.') : `${m < 0 ? 'Aprieta' : 'Afloja'} la ${STR[s][2]} cuerda${Math.abs(m) > 60 ? ', está lejos de la nota' : Math.abs(m) < 18 ? ' apenas un poco' : ''}.`;
 }
@@ -766,6 +796,10 @@ function raceView(mode) { // 'menu' | 'libre' | 'practica' | 'informe'
   $('chRace').hidden = mode === 'libre'; $('chBack').hidden = mode === 'menu' || mode === 'practica';
   $('chRace').textContent = { menu: 'Empezar práctica', practica: 'Terminar', informe: 'Practicar otra vez' }[mode] || '';
   if (mode === 'menu') { $('chMenuSay').textContent = ''; chList(); }
+  const inClass = !!ctxClass; $('chListBox').hidden = inClass; $('chTitle').textContent = inClass ? 'Cambios contra reloj' : 'Acordes';
+  $('chKick').textContent = inClass ? `Clase ${ctxClass.n}. Llega al 80 % en una práctica completa para superar el paso.` : 'Práctica libre: Re, Sol y La7.';
+  $('chLenH').hidden = inClass; $('chBack').textContent = inClass && mode !== 'libre' ? 'Volver a la clase' : 'Volver a acordes';
+  if (inClass && mode === 'menu') $('chBack').hidden = false;
   document.querySelector('main').scrollTop = 0;
 }
 function chList() {
@@ -779,7 +813,7 @@ $('chRace').onclick = async () => {
   raceView('practica'); $('chSay').textContent = 'Rasguea una vez cada acorde. Si suena bien, aparece el siguiente.'; nextRace(); raceHud();
   keepAwake();
 };
-$('chBack').onclick = () => raceView('menu');
+$('chBack').onclick = () => ctxClass && chMode !== 'libre' ? toClass() : raceView('menu');
 function nextRace() { const o = Object.keys(DSP.CHORDS).filter(k => k !== chord); setChord(o[Math.floor(Math.random() * o.length)]); race.since = performance.now(); }
 function raceHud() { const l = race.log, ok = l.filter(x => x.ok).length; $('hPct').textContent = l.length ? Math.round(100 * ok / l.length) + ' %' : '-'; $('hN').textContent = ok; }
 function raceStrum(r, key, played) {
@@ -887,7 +921,10 @@ $('rSong').onclick = () => { useSong = !useSong; store.set('song', useSong); pro
 [[2, 'Cambio cada 2 compases'], [1, 'Cambio en cada compás']].forEach(([n, t]) => { const b = document.createElement('button'); b.textContent = t; b.dataset.n = n; b.onclick = () => { every = n; store.set('every', n); progUI(); }; $('rEvery').append(b); });
 const segUI = [];
 function segment(el, obj, get, set) { for (const k in obj) { const b = document.createElement('button'); b.textContent = obj[k].name; b.onclick = () => { set(k); ui(); }; el.append(b); } const ui = () => { [...el.children].forEach((b, i) => b.setAttribute('aria-pressed', Object.keys(obj)[i] === get())); rUI(); }; segUI.push(ui); ui(); }
-function rUI() { $('rPatTxt').textContent = PAT[pat].txt[per]; [...$('rPat').children].forEach((b, i) => b.textContent = Object.values(PAT)[i][per].name); $('rBpmTxt').textContent = bpm; $('rBpm').value = bpm; $('latTxt').textContent = latText(); progUI(); }
+function classKeys() { return ctxStep.kind === 'cancion' ? SONG[3].seq : Array.from({ length: BARS }, (_, b) => ORDER[Math.floor(b / 2) % 3]); }
+function rUI() {
+  const inClass = !!(ctxClass && ctxStep); document.querySelectorAll('.rFree').forEach(e => e.hidden = inClass); $('rClassInfo').hidden = !inClass; $('rBack').hidden = !inClass;
+  if (inClass) { const s = stepInfo(ctxStep); $('rcName').textContent = s.name; $('rcHow').textContent = (ctxStep.kind === 'cancion' ? 'Sigue los acordes de Noche de paz con la base de 3/4: abajo, arriba, arriba.' : 'Re, Sol y La7 con la base de 3/4, dos compases cada uno.') + ' Supera el paso con 80 % de golpes a tiempo y de compases con el acorde correcto.'; } $('rPatTxt').textContent = PAT[pat].txt[per]; [...$('rPat').children].forEach((b, i) => b.textContent = Object.values(PAT)[i][per].name); $('rBpmTxt').textContent = bpm; $('rBpm').value = bpm; $('latTxt').textContent = latText(); progUI(); }
 segment($('rPat'), PAT, () => pat, k => { pat = k; store.set('pat', k); });
 function setPer() { segUI.forEach(f => f()); if (tab === 'manos') { mHome(); if (!$('mIntro').hidden) exText(); } }
 $('rBpm').oninput = e => { bpm = +e.target.value; store.set('bpm', bpm); rUI(); };
@@ -907,8 +944,8 @@ function latText() { return A.lat === null ? 'Sin sincronizar: los aciertos pued
 $('calBtn').onclick = () => calibrate(t => $('latTxt').textContent = t);
 
 $('rStart').onclick = async () => {
-  if (A.calib) return; ctx(); await startMic(); const keys = progKeys();
-  $('rSetup').style.display = 'none'; $('t-ritmo').append($('rPlay')); newGame({ P: { per, hits: PAT[pat][per].hits }, bpm, keys, loud: $('rClick').checked });
+  if (A.calib) return; ctx(); await startMic(); const inClass = !!(ctxClass && ctxStep), keys = inClass ? classKeys() : progKeys();
+  $('rSetup').style.display = 'none'; $('t-ritmo').append($('rPlay')); newGame({ P: { per, hits: (inClass ? PAT.base : PAT[pat])[per].hits }, bpm, keys, loud: inClass || $('rClick').checked });
 };
 function newGame({ P, bpm, keys, loud, done }) {
   const c = ctx(), spb = 60 / bpm, start = c.currentTime + .6 + P.per * spb, n = keys.length; P.half = P.hits.some(h => h[0] % 1);
@@ -924,6 +961,7 @@ function newGame({ P, bpm, keys, loud, done }) {
   document.querySelector('main').scrollTop = 0; keepAwake();
 }
 $('rStop').onclick = () => stopGame(false);
+$('rBack').onclick = () => toClass();
 function gameStrum(at, idx) {
   const g = G, t = at - latency(); let h = null;
   for (const x of g.hits) if (!x.st && Math.abs(x.t - t) <= g.win && (!h || Math.abs(x.t - t) < Math.abs(h.t - t))) h = x;
@@ -949,9 +987,13 @@ function stopGame(done) {
     const rated = kinds.map(k => [k, ...score(k)]).filter(x => x[2] >= 2), worst = rated.sort((a, b) => a[1] / a[2] - b[1] / b[2])[0], best = rated.at(-1);
     if (kinds.length > 1 && worst && worst[1] / worst[2] < .75 && worst[1] / worst[2] + .2 < best[1] / best[2]) $('rHead').textContent += ` El acorde que más te cuesta es ${DSP.CHORDS[worst[0]].name}: practícalo solo y en Acordes antes de combinarlo.`;
     $('rTable').innerHTML = [['Golpes a tiempo', `${ok} de ${n}`], ['Temprano o tarde', `${c('early')} / ${c('late')}`], ['Golpes que faltaron', c('miss')], ['Compases con el acorde correcto', `${right} de ${g.bars.length}`], ...perChord].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
-    setMood('rMood', d.length && ok / n > .8 ? 'celebra' : 'animo'); $('rResult').hidden = false; $('rStart').textContent = 'Repetir';
+    let pass = d.length && ok / n > .8;
+    if (ctxClass && ctxStep && ctxStep.id) { const sc = Math.round(100 * Math.min(ok / n, right / g.bars.length)), all = store.get('pasos', {}), old = all[ctxStep.id];
+      all[ctxStep.id] = { best: Math.max(sc, old?.best || 0), last: sc }; store.set('pasos', all); pass = sc >= 80;
+      $('rHead').textContent = (sc >= 80 ? `Paso superado, con ${sc} %. ` : `Resultado del paso: ${sc} %; necesitas 80 %. `) + $('rHead').textContent; }
+    setMood('rMood', pass ? 'celebra' : 'animo'); $('rResult').hidden = false; $('rStart').textContent = 'Repetir';
   } else if (done) { setMood('rMood', 'dormido'); $('rHead').textContent = 'Sin micrófono la app marca el ritmo, pero no puede evaluarte.'; $('rTable').innerHTML = ''; $('rResult').hidden = false; }
-  shown = ''; if (tab === 'ritmo') { showChord(progKeys()[0]); document.querySelector('main').scrollTop = 0; }
+  shown = ''; if (tab === 'ritmo') { showChord((ctxClass && ctxStep ? classKeys() : progKeys())[0]); document.querySelector('main').scrollTop = 0; }
 }
 const cv = $('lane'), cx = cv.getContext('2d'); let LW = 0, LH = 0;
 function sizeLane() { const r = cv.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1); if (!r.width) return; LW = r.width; LH = r.height; cv.width = LW * d; cv.height = LH * d; cx.setTransform(d, 0, 0, d, 0, 0); }
@@ -1024,9 +1066,9 @@ function mView(v) {
 }
 function mHome() {
   const res = store.get('m1', {}), next = EX.find(e => !(res[rk(e)]?.best >= PASS));
-  $('mGroups').replaceChildren(...CLASSES.filter(c => c.ex).map(c => {
+  $('mGroups').replaceChildren(...CLASSES.filter(c => c.steps && c.steps.some(st => st.kind === 'ex')).map(c => {
     const d = document.createElement('div'), h = document.createElement('h2'); h.textContent = `Clase ${c.n}: ${c.name}`; d.append(h);
-    c.ex.forEach(id => { const e = EX.find(x => x.id === id), q = res[rk(e)]; d.append(rowBtn(e.name, by(e.sub), q ? q.best + ' %' + (e === next ? ', sigue' : '') : e === next ? 'Empieza' : '', () => openEx(e), e === next)); });
+    c.steps.filter(st => st.kind === 'ex').map(st => st.id).forEach(id => { const e = EX.find(x => x.id === id), q = res[rk(e)]; d.append(rowBtn(e.name, by(e.sub), q ? q.best + ' %' + (e === next ? ', sigue' : '') : e === next ? 'Empieza' : '', () => openEx(e), e === next)); });
     return d;
   }));
 }
@@ -1034,14 +1076,14 @@ function openEx(e) {
   ex = e; exText();
   $('miTip').textContent = e.hand === 'der' ? 'Sigue el metrónomo con el oído: el clic más agudo es el 1. Apoya la mano izquierda sobre las cuerdas sin apretarlas, para que suenen secas y pienses solo en la derecha.'
     : e.id === 'i3' ? 'Deja un espacio entre la palma y el mástil: los dedos caen de punta y no rozan las otras cuerdas.' : 'Pisa con la punta del dedo. Cuanto más cerca de la barra, menos fuerza necesitas.';
-  $('miSpeed').hidden = e.hand !== 'der'; $('miLat').textContent = latText(); miUI(); mView('intro');
+  $('miSpeed').hidden = e.hand !== 'der'; $('miLat').textContent = latText(); miUI(); mView('intro'); $('miBack').textContent = ctxClass ? 'Volver a la clase' : 'Volver a los ejercicios';
   if (e.hand === 'der') restHand(); else { const s = steps(e)[0]; s.chord ? showChord(s.chord) : showFinger(s.s, s.f, s.d); }
 }
 function exText() { $('miName').textContent = ex.name; $('miHow').textContent = by(ex.how); }
 function miUI() { if (ex.hand === 'der') { $('miBpm').value = exBpm(ex); $('miBpmTxt').textContent = exBpm(ex); } }
 $('miBpm').oninput = e => { store.set('m1bpm.' + ex.id, +e.target.value); miUI(); };
 $('miCal').onclick = () => calibrate(t => $('miLat').textContent = t);
-$('miBack').onclick = $('mrBack').onclick = () => mView('home');
+$('miBack').onclick = $('mrBack').onclick = () => ctxClass ? toClass() : mView('home');
 $('miGo').onclick = () => startEx();
 async function startEx() {
   if (A.calib) return; if (!await startMic()) { $('miHow').textContent = A.error; mView('intro'); return; }
@@ -1176,7 +1218,9 @@ function report({ pct, sub = '', say, tips, rows, partial }) {
   $('mrFix').replaceChildren(...list.map(x => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = x.t; li.append(b, x.d); return li; }));
   $('mrTab').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
   const main = $('mrMain'), alt = $('mrAlt'), i = EX.indexOf(ex), next = EX[i + 1], der = ex.hand === 'der', b = exBpm(ex), again = v => () => { if (v) store.set('m1bpm.' + ex.id, v); startEx(); };
-  if (pct >= PASS && !partial) { main.textContent = next ? `Siguiente: ${next.name}` : 'Ir a los acordes'; main.onclick = () => next ? openEx(next) : go('acordes'); const up = Math.min(110, b + 10); alt.textContent = der && pct >= 85 && up > b ? `Repetir a ${up} pulsos` : 'Repetir'; alt.onclick = again(der && pct >= 85 && up > b ? up : 0); alt.hidden = false; }
+  const cst = ctxClass && nextStepAfter(ctxClass, ctxStep), cc = ctxClass;
+  $('mrBack').textContent = ctxClass ? 'Volver a la clase' : 'Volver a los ejercicios'; $('miBack').textContent = $('mrBack').textContent;
+  if (pct >= PASS && !partial) { main.textContent = ctxClass ? (cst ? `Siguiente: ${stepInfo(cst).name}` : 'Volver a la clase') : next ? `Siguiente: ${next.name}` : 'Volver a los ejercicios'; main.onclick = () => ctxClass ? (cst ? openStep(cc, cst) : openClass(cc)) : next ? openEx(next) : mView('home'); const up = Math.min(110, b + 10); alt.textContent = der && pct >= 85 && up > b ? `Repetir a ${up} pulsos` : 'Repetir'; alt.onclick = again(der && pct >= 85 && up > b ? up : 0); alt.hidden = false; }
   else { main.textContent = 'Repetir'; main.onclick = again(0); const dn = Math.max(40, b - 10); alt.hidden = !(der && pct !== null && dn < b); alt.textContent = `Repetir más lento, a ${dn} pulsos`; alt.onclick = again(dn); }
   mView('res'); $('mrPct').focus({ preventScroll: true });
 }
@@ -1226,58 +1270,95 @@ $('dCopy').onclick = async () => { const b = $('dCopy'); try { await navigator.c
 /* ================= Inicio ================= */
 const LEVELS = [{ id: 'verde', name: 'Nivel Verde', sub: 'Fundamentos' }, { id: 'pinton', name: 'Nivel Pintón', sub: 'Acordes y cambios' }, { id: 'punto', name: 'Nivel En su punto', sub: 'Canciones y géneros' }];
 const CLASSES = [
-  { n: 1, lv: 'verde', name: 'El cuatro y tú', sub: 'Postura, partes del cuatro y afinación', soon: 'Por ahora, usa Afinar' },
-  { n: 2, lv: 'verde', name: 'Mano derecha: base de 3/4', sub: 'Los golpes, contando y con metrónomo', ex: ['d1', 'd2', 'd3', 'd4'] },
-  { n: 3, lv: 'verde', name: 'El diapasón', sub: 'Un dedo por traste', ex: ['i1'] },
-  { n: 4, lv: 'pinton', name: 'Acordes de un dedo', sub: 'Re, Re7, Si menor y Si7', soon: 'Próximamente' },
-  { n: 5, lv: 'pinton', name: 'Acordes de dos dedos', sub: 'Si y Sol', soon: 'Próximamente' },
-  { n: 6, lv: 'pinton', name: 'Acordes de tres dedos', sub: 'Mi menor, La7 y Fa♯7', soon: 'Próximamente' },
-  { n: 7, lv: 'pinton', name: 'La progresión I–IV–V7', sub: 'Re, Sol y La7: dedos, cambios y ritmo', ex: ['i2', 'i3'], cambios: true },
-  { n: 8, lv: 'punto', name: 'Repertorio', sub: 'Noche de paz en Ritmo; más canciones tradicionales pronto', song: true },
-  { n: 9, lv: 'punto', name: 'Géneros', sub: 'Vals, pasaje y joropo', soon: 'Próximamente' },
+  { n: 1, lv: 'verde', name: 'El cuatro y tú', sub: 'Postura, partes del cuatro y afinación', goal: 'Dejar el cuatro listo para tocar. La parte de postura y partes del cuatro viene pronto.', steps: [{ kind: 'afinar' }], free: true },
+  { n: 2, lv: 'verde', name: 'Mano derecha: base de 3/4', sub: 'Los golpes, contando y con metrónomo', goal: 'Rasguear la base de 3/4 al compás, primero con las cuerdas apagadas.', steps: ['d1', 'd2', 'd3', 'd4'].map(id => ({ kind: 'ex', id })) },
+  { n: 3, lv: 'verde', name: 'El diapasón', sub: 'Un dedo por traste', goal: 'Encontrar cada cuerda y traste con el dedo que le toca.', steps: [{ kind: 'ex', id: 'i1' }] },
+  { n: 4, lv: 'pinton', name: 'Acordes de un dedo', sub: 'Re, Re7, Si menor y Si7', soon: true },
+  { n: 5, lv: 'pinton', name: 'Acordes de dos dedos', sub: 'Si y Sol', soon: true },
+  { n: 6, lv: 'pinton', name: 'Acordes de tres dedos', sub: 'Mi menor, La7 y Fa♯7', soon: true },
+  { n: 7, lv: 'pinton', name: 'La progresión I–IV–V7', sub: 'Re, Sol y La7: dedos, cambios y ritmo', goal: 'Tocar Re, Sol y La7, cambiar entre ellos y llevarlos al compás.',
+    steps: [{ kind: 'ex', id: 'i2' }, { kind: 'ex', id: 'i3' }, { kind: 'cambios' }, { kind: 'compas', id: 'c7' }] },
+  { n: 8, lv: 'punto', name: 'Repertorio', sub: 'Canciones tradicionales', goal: 'Tocar una canción completa de principio a fin.', steps: [{ kind: 'cancion', id: 'c8' }], soonNote: 'Más canciones tradicionales, pronto.' },
+  { n: 9, lv: 'punto', name: 'Géneros', sub: 'Vals, pasaje y joropo', soon: true },
 ];
 const passed = id => store.get('m1', {})[id]?.best >= PASS;
 const cambiosOk = () => store.get('hist', []).some(h => h.pct >= 80);
-function classProgress(c) { if (!c.ex) return null; const n = c.ex.filter(passed).length + (c.cambios && cambiosOk() ? 1 : 0); return [n, c.ex.length + (c.cambios ? 1 : 0)]; }
+const stepScore = id => store.get('pasos', {})[id]?.best;
+function stepInfo(st) {
+  if (st.kind === 'ex') { const e = EX.find(x => x.id === st.id), q = store.get('m1', {})[st.id]; return { name: e.name, sub: by(e.sub), done: passed(st.id), score: q ? q.best + ' %' : '' }; }
+  if (st.kind === 'cambios') { const h = store.get('hist', []), b = h.length ? Math.max(...h.map(x => x.pct)) : null; return { name: 'Cambios contra reloj', sub: 'Llega al 80 % en una práctica completa', done: cambiosOk(), score: b === null ? '' : b + ' %' }; }
+  if (st.kind === 'compas') { const q = stepScore(st.id); return { name: 'Al compás', sub: 'Re, Sol y La7 con la base de 3/4, cambiando cada dos compases', done: q >= 80, score: q === undefined ? '' : q + ' %' }; }
+  if (st.kind === 'cancion') { const q = stepScore(st.id); return { name: 'Noche de paz', sub: 'La canción completa con la base de 3/4', done: q >= 80, score: q === undefined ? '' : q + ' %' }; }
+  return { name: 'Afina tu cuatro', sub: 'Cuerda por cuerda con el afinador', done: false, score: '' };
+}
+const counted = () => CLASSES.filter(c => c.steps && !c.free);
+function classProgress(c) { if (!c.steps || c.free) return null; return [c.steps.filter(st => stepInfo(st).done).length, c.steps.length]; }
 const classDone = c => { const p = classProgress(c); return p && p[0] === p[1]; };
-function stageNow() { const c = CLASSES.filter(c => c.ex); return c.filter(x => x.lv === 'verde').every(classDone) ? (c.filter(x => x.lv === 'pinton').every(classDone) ? 'punto' : 'pinton') : 'verde'; }
+function stageNow() { const c = counted(); return c.filter(x => x.lv === 'verde').every(classDone) ? (c.filter(x => x.lv === 'pinton').every(classDone) ? 'punto' : 'pinton') : 'verde'; }
 function rowBtn(name, sub, info, act, hot, soon) {
   const b = document.createElement('button'), sp = document.createElement('span'), h = document.createElement('b'), i = document.createElement('i');
   b.className = 'ex' + (hot ? ' next' : '') + (soon ? ' soon' : ''); h.textContent = name; sp.append(h, sub); i.textContent = info; b.append(sp, i);
   if (act) b.onclick = act; else b.setAttribute('aria-disabled', 'true'); return b;
 }
-function openClass(c) {
-  if (c.n === 1) return go('afinar');
-  if (c.song) { useSong = true; store.set('song', true); go('ritmo'); progUI(); return; }
-  const e = EX.find(x => c.ex.includes(x.id) && !passed(x.id)); if (e) { go('manos'); return openEx(e); }
-  if (c.cambios) return go('acordes'); go('manos');
-}
+const nextClass = () => counted().find(c => !classDone(c));
 function homeList() {
-  const hist = store.get('hist', []), st = stageNow(), lv = LEVELS.find(l => l.id === st);
-  const next = CLASSES.find(c => c.ex && !classDone(c)), nextEx = next && EX.find(x => next.ex.includes(x.id) && !passed(x.id)), started = Object.keys(store.get('m1', {})).length || hist.length;
+  const hist = store.get('hist', []), st = stageNow(), lv = LEVELS.find(l => l.id === st), next = nextClass();
+  const nextSt = next && next.steps.find(x => !stepInfo(x).done), started = Object.keys(store.get('m1', {})).length || hist.length;
   $('hKick').textContent = `${lv.name}. ${started ? 'Sigue donde quedaste' : 'Para empezar'}`;
-  $('hNext').textContent = nextEx ? nextEx.name : next ? 'Cambios de acordes' : 'Repertorio';
-  $('hWhere').textContent = next ? `Clase ${next.n}: ${next.name}.` + (classProgress(next) ? ` ${classProgress(next)[0]} de ${classProgress(next)[1]} pasos superados.` : '') : 'Superaste las clases disponibles. Toca Noche de paz en Ritmo.';
-  const built = CLASSES.filter(c => c.ex), done = built.filter(classDone).length; $('hBar').style.transform = `scaleX(${done / built.length})`;
-  $('hGo').textContent = started ? 'Continuar' : 'Empezar';
-  $('hGo').onclick = () => { if (nextEx) { go('manos'); openEx(nextEx); } else if (next) go('acordes'); else openClass(CLASSES.find(c => c.song)); };
+  $('hNext').textContent = nextSt ? stepInfo(nextSt).name : 'Clases al día';
+  $('hWhere').textContent = next ? `Clase ${next.n}: ${next.name}. ${classProgress(next)[0]} de ${classProgress(next)[1]} pasos superados.` : 'Superaste las clases disponibles. Repasa en Práctica libre mientras llegan las nuevas.';
+  const c = counted(), done = c.filter(classDone).length; $('hBar').style.transform = `scaleX(${done / c.length})`;
+  $('hGo').textContent = next ? (started ? 'Continuar' : 'Empezar') : 'Ir a práctica libre';
+  $('hGo').onclick = () => next ? openClass(next) : go('libre');
   setMood('hMood', st === 'punto' ? 'celebra' : 'feliz');
-  const open = new Set([...document.querySelectorAll('#hProgram details[open]')].map(d => d.dataset.lv));
+  const best = hist.length ? Math.max(...hist.map(h => h.pct)) : null;
+  $('hStats').innerHTML = [[`${done} de ${c.length}`, 'clases superadas'], [hist.length, 'prácticas de cambios'], [best === null ? '–' : best + ' %', 'mejor en cambios']].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+}
+function programList() {
+  const st = stageNow(), next = nextClass(), open = new Set([...document.querySelectorAll('#hProgram details[open]')].map(d => d.dataset.lv));
   $('hProgram').replaceChildren(...LEVELS.map(l => {
     const d = document.createElement('details'), sm = document.createElement('summary'), t = document.createElement('span'), b = document.createElement('b'), sub = document.createElement('span'), box = document.createElement('div');
     d.className = 'nivel'; d.dataset.lv = l.id; d.open = open.has(l.id);
-    const cls = CLASSES.filter(c => c.lv === l.id), ready = cls.filter(c => c.ex), ok = ready.filter(classDone).length;
+    const cls = CLASSES.filter(c => c.lv === l.id), ready = cls.filter(c => c.steps && !c.free), ok = ready.filter(classDone).length;
     t.className = 't'; b.textContent = l.name; sub.textContent = `${l.sub}. ${ready.length ? `${ok} de ${ready.length} ${ready.length === 1 ? 'clase superada' : 'clases superadas'}` : 'Clases en preparación'}`; t.append(b, sub); sm.append(t);
     if (l.id === st) { const now = document.createElement('span'); now.className = 'now'; now.textContent = 'Estás aquí'; sm.append(now); }
     sm.insertAdjacentHTML('beforeend', '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
     cls.forEach(c => { const p = classProgress(c);
-      box.append(rowBtn(`${c.n}. ${c.name}`, c.sub, c.soon && c.n !== 1 ? c.soon : p ? `${p[0]} de ${p[1]}` : c.n === 1 ? 'Afinar' : '', c.soon && c.n !== 1 ? null : () => openClass(c), c === next, c.soon && c.n !== 1)); });
+      box.append(rowBtn(`${c.n}. ${c.name}`, c.sub, c.soon ? 'Próximamente' : p ? (p[0] === p[1] ? 'Superada' : `${p[0]} de ${p[1]}`) : '', c.soon ? null : () => openClass(c), c === next, c.soon)); });
     d.append(sm, box); return d;
   }));
-  const best = hist.length ? Math.max(...hist.map(h => h.pct)) : null;
-  $('hStats').innerHTML = [[`${done} de ${built.length}`, 'clases superadas'], [hist.length, 'prácticas de cambios'], [best === null ? '–' : best + ' %', 'mejor resultado']].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
 }
-
+function openClass(c) {
+  ctxClass = c; ctxStep = null; go('clase'); ctxClass = c;
+  $('kNum').textContent = `Clase ${c.n}. ${LEVELS.find(l => l.id === c.lv).name}`; $('kName').textContent = c.name; $('kGoal').textContent = c.goal;
+  const p = classProgress(c); $('kProg').hidden = !p; $('kBar').parentNode.hidden = !p;
+  if (p) { $('kProg').textContent = p[0] === p[1] ? 'Clase superada. Puedes repetir cualquier paso.' : `${p[0]} de ${p[1]} pasos superados`; $('kBar').style.transform = `scaleX(${p[0] / p[1]})`; }
+  const gate = !tunedSession && !c.free; $('kGate').hidden = !gate;
+  const first = c.steps.find(x => !stepInfo(x).done);
+  $('kSteps').replaceChildren(...c.steps.map((st, i) => { const s = stepInfo(st);
+    const b = rowBtn(`${i + 1}. ${s.name}`, s.sub, s.done ? 'Superado' : s.score || (st === first && !gate ? 'Empieza' : ''), gate ? null : () => openStep(c, st), st === first && !gate, gate);
+    if (s.done) b.classList.add('done'); return b; }));
+  $('kSoon').textContent = c.soonNote || ''; $('kSoon').hidden = !c.soonNote;
+}
+$('kTune').onclick = () => { const c = ctxClass; go('afinar'); ctxClass = c; tuView(); };
+$('kTuned').onclick = () => { tunedSession = true; openClass(ctxClass); };
+$('kBack').onclick = () => go('programa');
+$('tuBack').onclick = () => { tunedSession = true; openClass(ctxClass); };
+const toClass = () => openClass(ctxClass);
+function nextStepAfter(c, st) { const i = c.steps.indexOf(st); return c.steps.slice(i + 1).find(x => !stepInfo(x).done) || c.steps.find(x => !stepInfo(x).done); }
+function openStep(c, st) {
+  ctxStep = st;
+  if (st.kind === 'afinar') { go('afinar'); ctxClass = c; return tuView(); }
+  if (st.kind === 'ex') { go('manos'); ctxClass = c; ctxStep = st; return openEx(EX.find(x => x.id === st.id)); }
+  if (st.kind === 'cambios') { go('acordes'); ctxClass = c; ctxStep = st; return raceView('menu'); }
+  go('ritmo'); ctxClass = c; ctxStep = st; rUI();
+}
+function libreList() {
+  $('lList').replaceChildren(
+    rowBtn('Ejercicios de las manos', 'Golpes y dedos, todos los ejercicios de las clases', '', () => go('manos')),
+    rowBtn('Acordes y cambios', 'Re, Sol y La7 sueltos, y cambios contra reloj', '', () => go('acordes')),
+    rowBtn('Ritmo y canciones', 'Golpes y acordes al compás, en combinaciones o con Noche de paz', '', () => go('ritmo')));
+}
 
 /* ================= Configuración ================= */
 let theme = store.get('theme', 'oscuro'), hand = store.get('hand', 'diestro');
@@ -1291,6 +1372,7 @@ function applyPrefs() {
 [['oscuro', 'Oscuro'], ['luminoso', 'Luminoso']].forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; b.dataset.v = v; b.onclick = () => { theme = v; store.set('theme', v); applyPrefs(); }; $('cTheme').append(b); });
 [['diestro', 'Derecha'], ['zurdo', 'Izquierda (zurdo)']].forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; b.dataset.v = v; b.onclick = () => { hand = v; store.set('hand', v); applyPrefs(); }; $('cHand').append(b); });
 applyPrefs();
+$('logoC').innerHTML = camb('feliz', 'pinton'); // imagen estándar de la app
 function menu(open) { $('menu').hidden = !open; $('menuBtn').setAttribute('aria-expanded', open); if (open) $('menu').querySelector('button').focus(); }
 $('menuBtn').onclick = e => { e.stopPropagation(); menu($('menu').hidden); };
 $('menu').querySelectorAll('button').forEach(b => b.onclick = () => { menu(false); go(b.dataset.go); });
@@ -1299,7 +1381,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu')
 
 // El diapasón solo aparece donde se toca el cuatro.
 function needNeck() {
-  if (tab === 'inicio' || tab === 'config') return false;
+  if (MENUS.includes(tab)) return false;
   if (tab === 'acordes') return chMode === 'libre' || chMode === 'practica';
   if (tab === 'manos') return !$('mPlay').hidden || !$('fPlay').hidden;
   if (tab === 'ritmo') return !!G;
@@ -1309,16 +1391,19 @@ function needNeck() {
 
 /* ================= Navegación y ciclo ================= */
 A.onStrum = (at, idx) => { if (tab === 'acordes') chordStrum(at, idx); else if (tab === 'manos') { if (G) gameStrum(at, idx); else if (M) fingerPluck(at, idx); } else if (tab === 'ritmo' && G) gameStrum(at, idx); else if (tab === 'prueba') diagStrum(at, idx); };
+const MENUS = ['inicio', 'programa', 'libre', 'clase', 'config'];
 function go(t) {
-  if (G) { if (G.hand) G.done = () => {}; stopGame(false); } if (race) endRace(); D = M = null; focusS = -1; tab = t; if (t === 'inicio' || t === 'config') stopMic(); micUI(); shown = '';
+  if (G) { if (G.hand) G.done = () => {}; stopGame(false); } if (race) endRace(); D = M = null; focusS = -1; tab = t; if (MENUS.includes(t)) stopMic(); micUI(); shown = '';
+  if (t !== 'clase') { ctxClass = null; ctxStep = null; }
   document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== 't-' + t);
-  $('menu').querySelectorAll('button').forEach(b => b.dataset.go === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); document.querySelectorAll('nav button').forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  $('menu').querySelectorAll('button').forEach(b => b.dataset.go === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); const navT = ['inicio', 'programa', 'libre'].includes(t) ? t : t === 'clase' ? 'programa' : ['manos', 'acordes', 'ritmo'].includes(t) ? 'libre' : ''; document.querySelectorAll('nav button').forEach(b => b.dataset.tab === navT ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   document.querySelector('main').scrollTop = 0;
-  if (t === 'inicio') { showChord(null); homeList(); } if (t === 'afinar') showChord(null); if (t === 'acordes') { raceView('menu'); setChord(chord); if (A.error) $('chSay').textContent = A.error; else chIdle(); } if (t === 'manos') mView('home'); else handTop(false); if (t === 'ritmo') rUI(); if (t === 'prueba') dIdle();
+  if (t === 'inicio') { showChord(null); homeList(); } if (t === 'programa') programList(); if (t === 'libre') libreList(); if (t === 'afinar') tuView(); if (t === 'afinar') showChord(null); if (t === 'acordes') { raceView('menu'); setChord(chord); if (A.error) $('chSay').textContent = A.error; else chIdle(); } if (t === 'manos') mView('home'); else handTop(false); if (t === 'ritmo') rUI(); if (t === 'prueba') dIdle();
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
+function navMark() { if (!['manos', 'acordes', 'ritmo', 'afinar'].includes(tab)) return; const want = ctxClass ? 'programa' : tab === 'afinar' ? '' : 'libre'; document.querySelectorAll('nav button').forEach(b => (b.dataset.tab === want) !== (b.getAttribute('aria-current') === 'page') && (b.dataset.tab === want ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))); }
 function frame(now) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); navMark();
   if (A.on && !G && !race && !A.calib && now - A.heard > 120000) { endAll(); stopMic('El micrófono se apagó tras dos minutos sin tocar. Actívalo para seguir.'); }
   if (A.on) $('lvl').style.transform = `scaleX(${Math.max(0, Math.min(1, (20 * Math.log10(A.det.rms + 1e-6) + 60) / 50))})`;
   if (tab === 'afinar') tuneTick(now);
