@@ -37,7 +37,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 [hidden]{display:none!important}
 
 .mast{background:var(--palisandro);color:var(--hueso);padding:calc(env(safe-area-inset-top) + 6px) 10px 0 14px;flex:none}
-.bar{display:flex;align-items:center;gap:4px;min-height:48px}
+.bar{display:flex;align-items:center;gap:4px;min-height:48px;margin-left:-6px}
 .bar b{white-space:nowrap;font-weight:800;font-size:19px;letter-spacing:-.01em;margin-right:auto;overflow:hidden;text-overflow:ellipsis}
 .mic{display:flex;align-items:center;gap:6px;font-size:15px;min-height:44px;padding:0 4px;color:var(--hueso)}
 .mic:focus-visible,.gear:focus-visible{outline-color:var(--c4)}
@@ -45,7 +45,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 #micTxt{white-space:nowrap} .mic:not(.on) .level{display:none} .mic:not(.on) #micTxt{text-decoration:underline;text-underline-offset:3px}
 #micMood{width:26px;height:40px;flex:none}
 .gear{width:44px;height:44px;display:grid;place-items:center;color:var(--hueso);flex:none;border-radius:10px}
-.gear svg{width:24px;height:24px}
+.gear svg{width:24px;height:24px} .gear[aria-expanded=true]{background:var(--palisandro-2)}
+.mast{position:relative;z-index:5}
+.menu{position:absolute;left:8px;top:calc(env(safe-area-inset-top) + 54px);width:min(320px,calc(100vw - 16px));background:var(--palisandro);border:1px solid #5A2E22;border-radius:14px;padding:6px;display:flex;flex-direction:column;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.menu button{display:block;text-align:left;padding:12px 12px;border-radius:10px;color:#D8C2A8;font-size:15px;min-height:56px}
+.menu button b{display:block;color:var(--hueso);font-size:18px;font-weight:700}
+.menu button:active,.menu button[aria-current=page]{background:var(--palisandro-2)} .menu button:focus-visible{outline-color:var(--c4);outline-offset:-3px}
 #miGo{position:sticky;bottom:12px;flex:none;z-index:1;box-shadow:0 6px 0 6px var(--bg)}
 .level{width:44px;height:10px;border-radius:5px;background:var(--palisandro-2);overflow:hidden}
 .level i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);background:var(--c3)}
@@ -130,8 +135,16 @@ h2{font-size:20px;font-weight:800;margin:0 0 6px}
 .hero .steps{background:var(--hero-track)} .hero .steps i{background:#9CCB3B}
 .hero .main-btn{background:#F9C52B;color:var(--tinta)} .hero .main-btn:active{background:#FFD86B}
 .hero :focus-visible{outline-color:#F9C52B}
+.hstats{display:flex;gap:8px;margin:2px 0 4px} .hstats div{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0} .hstats b{font-size:22px;font-weight:800;color:var(--hueso);white-space:nowrap} .hstats span{font-size:13px;line-height:1.2;color:#D8C2A8}
+details.nivel{border-top:1px solid var(--line)} details.nivel:last-child{border-bottom:1px solid var(--line)}
+details.nivel>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:64px;padding:8px 4px;cursor:pointer}
+details.nivel>summary::-webkit-details-marker{display:none}
+details.nivel>summary .t{flex:1;display:flex;flex-direction:column} details.nivel>summary .t b{font-size:20px;font-weight:800} details.nivel>summary .t span{font-size:15px;color:var(--muted)}
+details.nivel>summary .chev{width:22px;height:22px;flex:none;transition:transform .2s} details.nivel[open]>summary .chev{transform:rotate(180deg)}
+details.nivel>div{padding:0 0 10px}
+@media (prefers-reduced-motion:reduce){details.nivel>summary .chev{transition:none}}
 .lvl{display:flex;align-items:baseline;gap:8px;margin:4px 0 2px} .lvl h2{margin:0} .lvl span{font-size:15px;color:var(--muted)}
-.lvl .now{font-size:13px;font-weight:700;background:var(--sel);color:var(--sel-ink);padding:2px 8px;border-radius:6px}
+.now{font-size:13px;font-weight:700;background:var(--sel);color:var(--sel-ink);padding:2px 8px;border-radius:6px}
 #t-inicio,#t-config{gap:22px}
 body.noneck #neck,body.noneck #boca{display:none!important}
 body.noneck .mast{padding-bottom:4px}
@@ -139,9 +152,14 @@ body.noneck .mast{padding-bottom:4px}
 </head>
 <body class="noneck">
 <header class="mast">
-  <div class="bar"><b>Cambur Pintón</b>
+  <div class="bar"><button class="gear" id="menuBtn" aria-label="Menú" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><b>Cambur Pintón</b>
     <button class="mic" id="micBtn"><span id="micMood" aria-hidden="true"></span><span id="micTxt">Activar micrófono</span><span class="level" aria-hidden="true"><i id="lvl"></i></span></button>
-    <button class="gear" id="gearBtn" aria-label="Configuración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+
+  </div>
+  <div class="menu" id="menu" hidden>
+    <button data-go="afinar"><b>Afinar</b>Siempre antes de tocar</button>
+    <button data-go="prueba"><b>Prueba de escucha</b>Revisa si la app oye bien tu cuatro</button>
+    <button data-go="config"><b>Configuración</b>Apariencia, mano y metrónomo</button>
   </div>
   <svg id="neck" viewBox="0 0 400 226" role="img" aria-label="Diapasón del cuatro"></svg>
   <svg id="boca" viewBox="0 0 400 226" role="img" aria-label="Boca del cuatro con la mano derecha" style="display:none"></svg>
@@ -153,11 +171,10 @@ body.noneck .mast{padding-bottom:4px}
       <div class="hero-top"><div><p id="hKick"></p><div class="hero-t" id="hNext"></div></div><span class="mood lg" id="hMood" aria-hidden="true"></span></div>
       <p id="hWhere"></p>
       <div class="steps"><i id="hBar"></i></div>
+      <div class="hstats" id="hStats"></div>
       <button class="main-btn" id="hGo">Continuar</button>
     </div>
-    <div><h2>Programa</h2><p class="small muted">Basado en el Método de Iniciación al Cuatro de El Sistema. Cada nivel es una etapa de Camburito.</p><div id="hProgram"></div></div>
-    <div><h2>Herramientas</h2><div id="hTools"></div></div>
-    <div><h2>Tu práctica</h2><table id="hStats"></table></div>
+    <div><h2>Programa</h2><p class="small muted" style="margin-bottom:6px">Basado en el Método de Iniciación al Cuatro de El Sistema. Cada nivel es una etapa de Camburito.</p><div id="hProgram"></div></div>
     <div><h2>Próximamente</h2><ul class="songs">
       <li><b>Perfiles</b>Que cada persona de la casa tenga su propio avance.</li>
       <li><b>Logros y metas</b>Rachas de práctica y desafíos por clase.</li>
@@ -172,7 +189,7 @@ body.noneck .mast{padding-bottom:4px}
     <div class="field"><h2>Metrónomo</h2><div class="seg snd" role="group" aria-label="Sonido del metrónomo"></div>
       <label class="field"><span>Volumen del metrónomo: <span class="volTxt"></span></span><input type="range" class="vol" min="20" max="100" step="10"></label></div>
     <div><h2>Acerca de</h2><p class="small">Programa basado en el <i>Método de Iniciación al Cuatro</i>, de Luis Orlando Briceño y Mayra León (Fundación Musical Simón Bolívar, 2017). Los ejercicios y textos de esta app son propios.</p>
-      <p class="small muted" style="margin-top:8px">Versión 9, 18 de diciembre de 2026</p></div>
+      <p class="small muted" style="margin-top:8px">Versión 10, 18 de diciembre de 2026</p></div>
   </section>
 
   <section id="t-afinar" hidden>
@@ -272,7 +289,7 @@ body.noneck .mast{padding-bottom:4px}
 </main>
 
 <nav aria-label="Secciones">
-  <button data-tab="inicio" aria-current="page">Inicio</button><button data-tab="afinar">Afinar</button><button data-tab="manos">Manos</button><button data-tab="acordes">Acordes</button><button data-tab="ritmo">Ritmo</button>
+  <button data-tab="inicio" aria-current="page">Inicio</button><button data-tab="manos">Manos</button><button data-tab="acordes">Acordes</button><button data-tab="ritmo">Ritmo</button>
 </nav>
 
 <script>
@@ -1229,24 +1246,22 @@ function homeList() {
   $('hGo').textContent = started ? 'Continuar' : 'Empezar';
   $('hGo').onclick = () => { if (nextEx) { go('manos'); openEx(nextEx); } else if (next) go('acordes'); else openClass(CLASSES.find(c => c.song)); };
   setMood('hMood', st === 'punto' ? 'celebra' : 'feliz');
-  const out = [];
-  LEVELS.forEach(l => {
-    const head = document.createElement('div'); head.className = 'lvl'; const h = document.createElement('h2'); h.textContent = l.name; const s = document.createElement('span'); s.textContent = l.sub; head.append(h, s);
-    if (l.id === st) { const now = document.createElement('span'); now.className = 'now'; now.textContent = 'Estás aquí'; head.append(now); }
-    out.push(head);
-    CLASSES.filter(c => c.lv === l.id).forEach(c => { const p = classProgress(c);
-      out.push(rowBtn(`${c.n}. ${c.name}`, c.sub, c.soon && c.n !== 1 ? c.soon : p ? `${p[0]} de ${p[1]}` : c.n === 1 ? 'Afinar' : '', c.soon && c.n !== 1 ? null : () => openClass(c), c === next, c.soon && c.n !== 1)); });
-  });
-  $('hProgram').replaceChildren(...out);
-  $('hTools').replaceChildren(
-    rowBtn('Afinar', 'Siempre antes de tocar', '', () => go('afinar')),
-    rowBtn('Prueba de escucha', 'Revisa si la app oye bien tu cuatro', '', () => go('prueba')),
-    rowBtn('Configuración', 'Apariencia, mano y metrónomo', '', () => go('config')));
+  const open = new Set([...document.querySelectorAll('#hProgram details[open]')].map(d => d.dataset.lv));
+  $('hProgram').replaceChildren(...LEVELS.map(l => {
+    const d = document.createElement('details'), sm = document.createElement('summary'), t = document.createElement('span'), b = document.createElement('b'), sub = document.createElement('span'), box = document.createElement('div');
+    d.className = 'nivel'; d.dataset.lv = l.id; d.open = open.has(l.id);
+    const cls = CLASSES.filter(c => c.lv === l.id), ready = cls.filter(c => c.ex), ok = ready.filter(classDone).length;
+    t.className = 't'; b.textContent = l.name; sub.textContent = `${l.sub}. ${ready.length ? `${ok} de ${ready.length} ${ready.length === 1 ? 'clase superada' : 'clases superadas'}` : 'Clases en preparación'}`; t.append(b, sub); sm.append(t);
+    if (l.id === st) { const now = document.createElement('span'); now.className = 'now'; now.textContent = 'Estás aquí'; sm.append(now); }
+    sm.insertAdjacentHTML('beforeend', '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
+    cls.forEach(c => { const p = classProgress(c);
+      box.append(rowBtn(`${c.n}. ${c.name}`, c.sub, c.soon && c.n !== 1 ? c.soon : p ? `${p[0]} de ${p[1]}` : c.n === 1 ? 'Afinar' : '', c.soon && c.n !== 1 ? null : () => openClass(c), c === next, c.soon && c.n !== 1)); });
+    d.append(sm, box); return d;
+  }));
   const best = hist.length ? Math.max(...hist.map(h => h.pct)) : null;
-  const rows = [['Clases superadas', `${done} de ${built.length} disponibles`], ['Prácticas de cambios completas', hist.length]];
-  if (best !== null) rows.push(['Mejor resultado en cambios', best + ' %']);
-  $('hStats').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  $('hStats').innerHTML = [[`${done} de ${built.length}`, 'clases superadas'], [hist.length, 'prácticas de cambios'], [best === null ? '–' : best + ' %', 'mejor resultado']].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
 }
+
 
 /* ================= Configuración ================= */
 let theme = store.get('theme', 'oscuro'), hand = store.get('hand', 'diestro');
@@ -1260,7 +1275,11 @@ function applyPrefs() {
 [['oscuro', 'Oscuro'], ['luminoso', 'Luminoso']].forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; b.dataset.v = v; b.onclick = () => { theme = v; store.set('theme', v); applyPrefs(); }; $('cTheme').append(b); });
 [['diestro', 'Derecha'], ['zurdo', 'Izquierda (zurdo)']].forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; b.dataset.v = v; b.onclick = () => { hand = v; store.set('hand', v); applyPrefs(); }; $('cHand').append(b); });
 applyPrefs();
-$('gearBtn').onclick = () => go('config');
+function menu(open) { $('menu').hidden = !open; $('menuBtn').setAttribute('aria-expanded', open); if (open) $('menu').querySelector('button').focus(); }
+$('menuBtn').onclick = e => { e.stopPropagation(); menu($('menu').hidden); };
+$('menu').querySelectorAll('button').forEach(b => b.onclick = () => { menu(false); go(b.dataset.go); });
+document.addEventListener('click', e => { if (!$('menu').hidden && !$('menu').contains(e.target)) menu(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { menu(false); $('menuBtn').focus(); } });
 
 // El diapasón solo aparece donde se toca el cuatro.
 function needNeck() {
@@ -1276,7 +1295,7 @@ A.onStrum = (at, idx) => { if (tab === 'acordes') chordStrum(at, idx); else if (
 function go(t) {
   if (G) { if (G.hand) G.done = () => {}; stopGame(false); } if (race) endRace(); D = M = null; focusS = -1; tab = t; if (t === 'inicio' || t === 'config') stopMic(); micUI(); shown = '';
   document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== 't-' + t);
-  $('gearBtn').toggleAttribute('aria-current', t === 'config'); document.querySelectorAll('nav button').forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  $('menu').querySelectorAll('button').forEach(b => b.dataset.go === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); document.querySelectorAll('nav button').forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   document.querySelector('main').scrollTop = 0;
   if (t === 'inicio') { showChord(null); homeList(); } if (t === 'afinar') showChord(null); if (t === 'acordes') { raceView('libre'); setChord(chord); if (A.error) $('chSay').textContent = A.error; else chIdle(); } if (t === 'manos') mView('home'); else handTop(false); if (t === 'ritmo') rUI(); if (t === 'prueba') dIdle();
 }
