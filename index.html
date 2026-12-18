@@ -120,6 +120,10 @@ h2{font-size:20px;font-weight:800;margin:0 0 6px}
 #resTab td:nth-child(2){text-align:right}
 .score{display:flex;gap:10px;margin-top:auto} .score div{flex:1;display:flex;flex-direction:column} .score b{font-size:34px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kicker{font-size:17px;font-weight:600}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;font-size:16px;font-weight:600;color:var(--muted)}
+.crumb button{flex:none;background:none;border:0;width:auto;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:36px;padding:0}
+.crumb .sep{opacity:.8} .crumb [aria-current]{color:var(--ink)}
+#sCrumb{margin:-4px 0 6px}
 .ex{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 12px;text-align:left;border-top:1px solid var(--line)}
 .ex span{flex:1;font-size:15px;line-height:1.25} .ex b{display:block;font-size:18px;font-weight:700} .ex i{font-style:normal;font-weight:800;font-size:16px;white-space:nowrap}
 .ex.next{border-radius:10px;background:var(--field);border-color:transparent;box-shadow:inset 0 0 0 2px var(--sel)}
@@ -171,6 +175,7 @@ body.noneck .mast{padding-bottom:4px}
 </header>
 
 <main>
+  <div class="crumb" id="sCrumb" role="navigation" aria-label="Estás en" hidden></div>
   <section id="t-inicio">
     <div class="hero">
       <div class="hero-top"><div><p id="hKick"></p><div class="hero-t" id="hNext"></div></div><span class="mood lg" id="hMood" aria-hidden="true"></span></div>
@@ -193,13 +198,14 @@ body.noneck .mast{padding-bottom:4px}
   </section>
 
   <section id="t-clase" hidden>
-    <div><p class="kicker" id="kNum"></p><div class="big" id="kName" style="font-size:36px;line-height:1.05"></div></div>
+    <div><div class="crumb" id="kNum" role="navigation" aria-label="Estás en"></div><div class="big" id="kName" style="font-size:36px;line-height:1.05"></div></div>
     <p id="kGoal"></p>
     <div><p class="small" id="kProg" style="margin-bottom:6px"></p><div class="steps"><i id="kBar"></i></div></div>
     <div class="gate" id="kGate"><b id="kGateT"></b><span id="kGateS"></span>
       <div class="row"><button class="main-btn" id="kTune" style="flex:1">Afinar</button><button class="alt-btn" id="kTuned">Ya está afinado</button></div></div>
     <div id="kStepsBox"><h2>Pasos</h2><div id="kSteps"></div></div>
     <p class="small muted" id="kSoon"></p>
+    <button class="main-btn" id="kNext" hidden></button>
     <button class="alt-btn push" id="kBack" style="flex:none">Volver al programa</button>
   </section>
 
@@ -216,7 +222,7 @@ body.noneck .mast{padding-bottom:4px}
     <div class="field"><h2>Metrónomo</h2><div class="seg snd" role="group" aria-label="Sonido del metrónomo"></div>
       <label class="field"><span>Volumen del metrónomo: <span class="volTxt"></span></span><input type="range" class="vol" min="20" max="100" step="10"></label></div>
     <div><h2>Acerca de</h2><p class="small">Programa basado en el <i>Método de Iniciación al Cuatro</i>, de Luis Orlando Briceño y Mayra León (Fundación Musical Simón Bolívar, 2017). Los ejercicios y textos de esta app son propios.</p>
-      <p class="small muted" style="margin-top:8px">Versión 13, 18 de diciembre de 2026</p></div>
+      <p class="small muted" style="margin-top:8px">Versión 14, 18 de diciembre de 2026</p></div>
   </section>
 
   <section id="t-afinar" hidden>
@@ -733,7 +739,7 @@ function drawStrings(now) {
 
 /* ================= Afinador ================= */
 let tuLock = -1, tuActive = -1, tuHist = [], tuGood = 0, tuSeen = 0, tuNext = 0; const tuned = new Set();
-function tuView() { $('tuBack').hidden = !ctxClass; $('tuBack').textContent = ctxClass?.free ? `Listo, seguir con la Clase ${afterFree().n}` : 'Listo, volver a la clase'; }
+function tuView() { $('tuBack').hidden = !ctxClass; }
 function tapString(s) { if (tab !== 'afinar') return; tuLock = tuActive = s; tuHist = []; tuGood = 0; $('tuAuto').hidden = false; $('tuName').textContent = STR[s][1]; $('tuTag').hidden = true; $('tuSay').textContent = `Afinando solo la ${STR[s][2]} cuerda, ${STR[s][0]}.`; }
 $('tuAuto').onclick = () => { tuLock = tuActive = -1; tuHist = []; $('tuAuto').hidden = true; $('tuName').textContent = 'Afinar'; $('tuTag').hidden = true; $('tuSay').textContent = 'Pulsa una cuerda y déjala sonar.'; };
 $('tuRef').onclick = () => { ctx(); const s = tuActive < 0 ? 0 : tuActive; tuActive = s; $('tuName').textContent = STR[s][1]; play(DSP.strum([0, 0, 0, 0], A.sr, { mute: [0, 1, 2, 3].filter(i => i !== s), seed: 5, spread: 0 })); };
@@ -1271,7 +1277,7 @@ $('dCopy').onclick = async () => { const b = $('dCopy'); try { await navigator.c
 /* ================= Inicio ================= */
 const LEVELS = [{ id: 'verde', name: 'Nivel Verde', sub: 'Fundamentos' }, { id: 'pinton', name: 'Nivel Pintón', sub: 'Acordes y cambios' }, { id: 'punto', name: 'Nivel En su punto', sub: 'Canciones y géneros' }];
 const CLASSES = [
-  { n: 1, lv: 'verde', name: 'El cuatro y tú', sub: 'Postura, partes del cuatro y afinación', goal: 'Dejar el cuatro listo para tocar. La parte de postura y partes del cuatro viene pronto.', steps: [{ kind: 'afinar' }], free: true },
+  { n: 1, lv: 'verde', name: 'El cuatro y tú', sub: 'Postura, partes del cuatro y afinación', goal: 'Dejar el cuatro listo para tocar.', steps: [{ kind: 'afinar' }], free: true, soonNote: 'La postura y las partes del cuatro llegan pronto.' },
   { n: 2, lv: 'verde', name: 'Mano derecha: base de 3/4', sub: 'Los golpes, contando y con metrónomo', goal: 'Rasguear la base de 3/4 al compás, primero con las cuerdas apagadas.', steps: ['d1', 'd2', 'd3', 'd4'].map(id => ({ kind: 'ex', id })) },
   { n: 3, lv: 'verde', name: 'El diapasón', sub: 'Un dedo por traste', goal: 'Encontrar cada cuerda y traste con el dedo que le toca.', steps: [{ kind: 'ex', id: 'i1' }] },
   { n: 4, lv: 'pinton', name: 'Acordes de un dedo', sub: 'Re, Re7, Si menor y Si7', soon: true },
@@ -1290,7 +1296,7 @@ function stepInfo(st) {
   if (st.kind === 'cambios') { const h = store.get('hist', []), b = h.length ? Math.max(...h.map(x => x.pct)) : null; return { name: 'Cambios contra reloj', sub: 'Llega al 80 % en una práctica completa', done: cambiosOk(), score: b === null ? '' : b + ' %' }; }
   if (st.kind === 'compas') { const q = stepScore(st.id); return { name: 'Al compás', sub: 'Re, Sol y La7 con la base de 3/4, cambiando cada dos compases', done: q >= 80, score: q === undefined ? '' : q + ' %' }; }
   if (st.kind === 'cancion') { const q = stepScore(st.id); return { name: 'Noche de paz', sub: 'La canción completa con la base de 3/4', done: q >= 80, score: q === undefined ? '' : q + ' %' }; }
-  return { name: 'Afina tu cuatro', sub: 'Cuerda por cuerda con el afinador', done: false, score: '' };
+  return { name: 'Afina tu cuatro', sub: 'Cuerda por cuerda con el afinador', done: tunedSession, score: '' };
 }
 const counted = () => CLASSES.filter(c => c.steps && !c.free);
 function classProgress(c) { if (!c.steps || c.free) return null; return [c.steps.filter(st => stepInfo(st).done).length, c.steps.length]; }
@@ -1305,9 +1311,9 @@ const nextClass = () => counted().find(c => !classDone(c));
 function homeList() {
   const hist = store.get('hist', []), st = stageNow(), lv = LEVELS.find(l => l.id === st), next = nextClass();
   const nextSt = next && next.steps.find(x => !stepInfo(x).done), started = Object.keys(store.get('m1', {})).length || hist.length;
-  $('hKick').textContent = `${lv.name}. ${started ? 'Sigue donde quedaste' : 'Para empezar'}`;
+  $('hKick').textContent = next ? `${lvName(next)} › Clase ${next.n}` : lv.name;
   $('hNext').textContent = nextSt ? stepInfo(nextSt).name : 'Clases al día';
-  $('hWhere').textContent = next ? `Clase ${next.n}: ${next.name}. ${classProgress(next)[0]} de ${classProgress(next)[1]} pasos superados.` : 'Superaste las clases disponibles. Repasa en Práctica libre mientras llegan las nuevas.';
+  $('hWhere').textContent = next ? `${next.name}. ${classProgress(next)[0]} de ${classProgress(next)[1]} pasos superados.` : 'Superaste las clases disponibles. Repasa en Práctica libre mientras llegan las nuevas.';
   const c = counted(), done = c.filter(classDone).length; $('hBar').style.transform = `scaleX(${done / c.length})`;
   $('hGo').textContent = next ? (started ? 'Continuar' : 'Empezar') : 'Ir a práctica libre';
   $('hGo').onclick = () => next ? openClass(next) : go('libre');
@@ -1331,31 +1337,40 @@ function programList() {
 }
 function openClass(c) {
   ctxClass = c; ctxStep = null; go('clase'); ctxClass = c;
-  $('kNum').textContent = `Clase ${c.n}. ${LEVELS.find(l => l.id === c.lv).name}`; $('kName').textContent = c.name; $('kGoal').textContent = c.goal;
+  crumb($('kNum'), [[lvName(c), () => openLevel(c.lv)], [`Clase ${c.n}`]]); $('kName').textContent = c.name; $('kGoal').textContent = c.goal;
   const p = classProgress(c); $('kProg').hidden = !p; $('kBar').parentNode.hidden = !p;
   if (p) { $('kProg').textContent = p[0] === p[1] ? 'Clase superada. Puedes repetir cualquier paso.' : `${p[0]} de ${p[1]} pasos superados`; $('kBar').style.transform = `scaleX(${p[0] / p[1]})`; }
-  const gate = !tunedSession && !c.free; $('kGate').hidden = !gate && !c.free; $('kStepsBox').hidden = !!c.free;
+  const gate = !tunedSession; $('kGate').hidden = !gate;
   $('kGateT').textContent = c.free ? 'Afina tu cuatro' : 'Antes de empezar, afina tu cuatro';
-  $('kGateS').textContent = c.free ? `Al tocar Afinar se enciende el micrófono para escuchar cada cuerda. Si ya lo afinaste, sigue con la Clase ${afterFree().n}.` : 'Al tocar Afinar se enciende el micrófono. Te lo pregunto una vez por sesión.';
+  $('kGateS').textContent = 'Al tocar Afinar se enciende el micrófono. Te lo pregunto una vez por sesión.';
+  const nx = CLASSES.slice(CLASSES.indexOf(c) + 1).find(x => x.steps && !x.free);
+  $('kNext').hidden = !(nx && (c.free ? tunedSession : classDone(c))); if (nx) { $('kNext').textContent = `Seguir con la Clase ${nx.n}`; $('kNext').onclick = () => openClass(nx); }
   const first = c.steps.find(x => !stepInfo(x).done);
   $('kSteps').replaceChildren(...c.steps.map((st, i) => { const s = stepInfo(st);
-    const b = rowBtn(`${i + 1}. ${s.name}`, s.sub, s.done ? 'Superado' : s.score || (st === first && !gate ? 'Empieza' : ''), gate ? null : () => openStep(c, st), st === first && !gate, gate);
+    const b = rowBtn(`${i + 1}. ${s.name}`, s.sub, s.done ? (st.kind === 'afinar' ? 'Afinado' : 'Superado') : s.score || (st === first && !gate ? 'Empieza' : ''), gate ? null : () => openStep(c, st), st === first && !gate, gate);
     if (s.done) b.classList.add('done'); return b; }));
   $('kSoon').textContent = c.soonNote || ''; $('kSoon').hidden = !c.soonNote;
 }
-const afterFree = () => CLASSES.find(c => c.steps && !c.free);
-$('kTune').onclick = () => { const c = ctxClass; go('afinar'); ctxClass = c; tuView(); startMic(); };
-$('kTuned').onclick = () => { tunedSession = true; openClass(ctxClass.free ? afterFree() : ctxClass); };
+const lvName = c => LEVELS.find(l => l.id === c.lv).name;
+function crumb(el, parts) { // [[texto, acción]]; la última parte es donde estás
+  el.replaceChildren(); parts.forEach(([t, act], i) => {
+    if (i) { const s = document.createElement('span'); s.className = 'sep'; s.setAttribute('aria-hidden', 'true'); s.textContent = '›'; el.append(s); }
+    const x = document.createElement(act ? 'button' : 'span'); x.textContent = t; if (act) x.onclick = act; else x.setAttribute('aria-current', 'location'); el.append(x); });
+}
+function openLevel(lv) { go('programa'); const d = document.querySelector(`#hProgram details[data-lv="${lv}"]`); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }
+function stepCrumb(c, label) { crumb($('sCrumb'), [[lvName(c), () => openLevel(c.lv)], [`Clase ${c.n}`, () => openClass(c)], [label]]); $('sCrumb').hidden = false; }
+$('kTune').onclick = () => { const c = ctxClass; go('afinar'); ctxClass = c; tuView(); stepCrumb(c, 'Afinar'); startMic(); };
+$('kTuned').onclick = () => { tunedSession = true; openClass(ctxClass); };
 $('kBack').onclick = () => go('programa');
-$('tuBack').onclick = () => { tunedSession = true; openClass(ctxClass.free ? afterFree() : ctxClass); };
+$('tuBack').onclick = () => { tunedSession = true; openClass(ctxClass); };
 const toClass = () => openClass(ctxClass);
 function nextStepAfter(c, st) { const i = c.steps.indexOf(st); return c.steps.slice(i + 1).find(x => !stepInfo(x).done) || c.steps.find(x => !stepInfo(x).done); }
 function openStep(c, st) {
-  ctxStep = st;
-  if (st.kind === 'afinar') { go('afinar'); ctxClass = c; return tuView(); }
-  if (st.kind === 'ex') { go('manos'); ctxClass = c; ctxStep = st; return openEx(EX.find(x => x.id === st.id)); }
-  if (st.kind === 'cambios') { go('acordes'); ctxClass = c; ctxStep = st; return raceView('menu'); }
-  go('ritmo'); ctxClass = c; ctxStep = st; rUI();
+  ctxStep = st; const label = `Paso ${c.steps.indexOf(st) + 1} de ${c.steps.length}`;
+  if (st.kind === 'afinar') { go('afinar'); ctxClass = c; tuView(); stepCrumb(c, 'Afinar'); return startMic(); }
+  if (st.kind === 'ex') { go('manos'); ctxClass = c; ctxStep = st; openEx(EX.find(x => x.id === st.id)); return stepCrumb(c, label); }
+  if (st.kind === 'cambios') { go('acordes'); ctxClass = c; ctxStep = st; raceView('menu'); return stepCrumb(c, label); }
+  go('ritmo'); ctxClass = c; ctxStep = st; rUI(); stepCrumb(c, label);
 }
 function libreList() {
   $('lList').replaceChildren(
@@ -1398,7 +1413,7 @@ A.onStrum = (at, idx) => { if (tab === 'acordes') chordStrum(at, idx); else if (
 const MENUS = ['inicio', 'programa', 'libre', 'clase', 'config'];
 function go(t) {
   if (G) { if (G.hand) G.done = () => {}; stopGame(false); } if (race) endRace(); D = M = null; focusS = -1; tab = t; if (MENUS.includes(t)) stopMic(); micUI(); shown = '';
-  if (t !== 'clase') { ctxClass = null; ctxStep = null; }
+  if (t !== 'clase') { ctxClass = null; ctxStep = null; } $('sCrumb').hidden = true;
   document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== 't-' + t);
   $('menu').querySelectorAll('button').forEach(b => b.dataset.go === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); const navT = ['inicio', 'programa', 'libre'].includes(t) ? t : t === 'clase' ? 'programa' : ['manos', 'acordes', 'ritmo'].includes(t) ? 'libre' : ''; document.querySelectorAll('nav button').forEach(b => b.dataset.tab === navT ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   document.querySelector('main').scrollTop = 0;
