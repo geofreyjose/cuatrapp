@@ -41,7 +41,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .bar b{white-space:nowrap;font-weight:800;font-size:19px;letter-spacing:-.01em;margin-right:auto;overflow:hidden;text-overflow:ellipsis}
 .mic{display:flex;align-items:center;gap:6px;font-size:15px;min-height:44px;padding:0 4px;color:var(--hueso)}
 .mic:focus-visible,.gear:focus-visible{outline-color:var(--c4)}
-.mic:disabled{cursor:default} .mic:disabled #micTxt{text-decoration:none!important}
+.mic[hidden]{display:none} .mic:disabled{cursor:default} .mic:disabled #micTxt{text-decoration:none!important}
 #micTxt{white-space:nowrap} .mic:not(.on) .level{display:none} .mic:not(.on) #micTxt{text-decoration:underline;text-underline-offset:3px}
 .logo{display:flex;align-items:center;gap:4px;margin-right:auto;min-width:0}
 .logo-c{width:30px;height:50px;flex:none;margin:-2px 0} .logo-c svg{width:100%;height:100%;display:block}
@@ -183,7 +183,7 @@ body.noneck .mast{padding-bottom:4px}
       <li><b>Perfiles</b>Que cada persona de la casa tenga su propio avance.</li>
       <li><b>Logros y metas</b>Rachas de práctica y desafíos por clase.</li>
     </ul></div>
-    <p class="small muted">El micrófono está apagado en esta pantalla. Se enciende al practicar y se apaga cuando sales de la app o pasas dos minutos sin tocar.</p>
+    <p class="small muted">El micrófono solo se usa en las pantallas donde la app escucha tu cuatro. Se apaga cuando sales de la app o pasas dos minutos sin tocar.</p>
   </section>
 
   <section id="t-programa" hidden>
@@ -196,9 +196,9 @@ body.noneck .mast{padding-bottom:4px}
     <div><p class="kicker" id="kNum"></p><div class="big" id="kName" style="font-size:36px;line-height:1.05"></div></div>
     <p id="kGoal"></p>
     <div><p class="small" id="kProg" style="margin-bottom:6px"></p><div class="steps"><i id="kBar"></i></div></div>
-    <div class="gate" id="kGate"><b>Antes de empezar, afina tu cuatro</b><span>Te lo pregunto una vez por sesión.</span>
+    <div class="gate" id="kGate"><b id="kGateT"></b><span id="kGateS"></span>
       <div class="row"><button class="main-btn" id="kTune" style="flex:1">Afinar</button><button class="alt-btn" id="kTuned">Ya está afinado</button></div></div>
-    <div><h2>Pasos</h2><div id="kSteps"></div></div>
+    <div id="kStepsBox"><h2>Pasos</h2><div id="kSteps"></div></div>
     <p class="small muted" id="kSoon"></p>
     <button class="alt-btn push" id="kBack" style="flex:none">Volver al programa</button>
   </section>
@@ -216,16 +216,16 @@ body.noneck .mast{padding-bottom:4px}
     <div class="field"><h2>Metrónomo</h2><div class="seg snd" role="group" aria-label="Sonido del metrónomo"></div>
       <label class="field"><span>Volumen del metrónomo: <span class="volTxt"></span></span><input type="range" class="vol" min="20" max="100" step="10"></label></div>
     <div><h2>Acerca de</h2><p class="small">Programa basado en el <i>Método de Iniciación al Cuatro</i>, de Luis Orlando Briceño y Mayra León (Fundación Musical Simón Bolívar, 2017). Los ejercicios y textos de esta app son propios.</p>
-      <p class="small muted" style="margin-top:8px">Versión 12, 18 de diciembre de 2026</p></div>
+      <p class="small muted" style="margin-top:8px">Versión 13, 18 de diciembre de 2026</p></div>
   </section>
 
   <section id="t-afinar" hidden>
     <div class="row"><div class="big" id="tuName">Afinar</div><span class="tag push" id="tuTag" hidden></span></div>
+    <button class="main-btn needmic">Activar micrófono</button>
     <div class="cents" aria-hidden="true"><div class="rail"></div><div class="goal"></div><div class="needle" id="needle"></div></div>
     <p class="say" id="tuSay" aria-live="polite">Activa el micrófono y pulsa una cuerda a la vez.</p>
     <p class="small">Si la app confunde dos cuerdas, toca en el diapasón la que estás afinando.</p>
     <div class="row push"><button class="alt-btn" id="tuAuto" hidden>Detectar sola</button><button class="alt-btn" id="tuRef">Escuchar la cuerda</button></div>
-    <button class="main-btn needmic">Activar micrófono</button>
     <button class="main-btn" id="tuBack" hidden>Listo, volver a la clase</button>
   </section>
 
@@ -669,8 +669,9 @@ document.querySelectorAll('.vol').forEach(e => e.oninput = () => {
   const now = performance.now(); if (now - volHeard > 250 && !G) { volHeard = now; tick(ctx().currentTime + .02, 'uno'); } // se oye cómo queda
 });
 volUI();
+function listenScreen() { return !MENUS.includes(tab) && !(tab === 'manos' && !$('mHome').hidden); }
 function micUI() {
-  const b = $('micBtn'), home = MENUS.includes(tab); b.classList.toggle('on', A.on); b.disabled = home; b.setAttribute('aria-label', A.on ? 'Escuchando. Tocar para apagar el micrófono' : home ? 'Micrófono apagado' : 'Activar micrófono'); $('micTxt').textContent = A.on ? 'Escuchando' : home ? 'Micro apagado' : 'Activar micro';
+  const b = $('micBtn'), home = MENUS.includes(tab); b.hidden = !listenScreen(); b.classList.toggle('on', A.on); b.disabled = home; b.setAttribute('aria-label', A.on ? 'Escuchando. Tocar para apagar el micrófono' : home ? 'Micrófono apagado' : 'Activar micrófono'); $('micTxt').textContent = A.on ? 'Escuchando' : home ? 'Micro apagado' : 'Activar micro';
   document.querySelectorAll('.needmic').forEach(b => b.hidden = A.on);
   if (A.error) { $('tuSay').textContent = A.error; $('chSay').textContent = A.error; }
   else if (A.on) { $('tuSay').textContent = 'Pulsa una cuerda y déjala sonar.'; if (!race) chIdle(); }
@@ -732,7 +733,7 @@ function drawStrings(now) {
 
 /* ================= Afinador ================= */
 let tuLock = -1, tuActive = -1, tuHist = [], tuGood = 0, tuSeen = 0, tuNext = 0; const tuned = new Set();
-function tuView() { $('tuBack').hidden = !ctxClass; }
+function tuView() { $('tuBack').hidden = !ctxClass; $('tuBack').textContent = ctxClass?.free ? `Listo, seguir con la Clase ${afterFree().n}` : 'Listo, volver a la clase'; }
 function tapString(s) { if (tab !== 'afinar') return; tuLock = tuActive = s; tuHist = []; tuGood = 0; $('tuAuto').hidden = false; $('tuName').textContent = STR[s][1]; $('tuTag').hidden = true; $('tuSay').textContent = `Afinando solo la ${STR[s][2]} cuerda, ${STR[s][0]}.`; }
 $('tuAuto').onclick = () => { tuLock = tuActive = -1; tuHist = []; $('tuAuto').hidden = true; $('tuName').textContent = 'Afinar'; $('tuTag').hidden = true; $('tuSay').textContent = 'Pulsa una cuerda y déjala sonar.'; };
 $('tuRef').onclick = () => { ctx(); const s = tuActive < 0 ? 0 : tuActive; tuActive = s; $('tuName').textContent = STR[s][1]; play(DSP.strum([0, 0, 0, 0], A.sr, { mute: [0, 1, 2, 3].filter(i => i !== s), seed: 5, spread: 0 })); };
@@ -1333,17 +1334,20 @@ function openClass(c) {
   $('kNum').textContent = `Clase ${c.n}. ${LEVELS.find(l => l.id === c.lv).name}`; $('kName').textContent = c.name; $('kGoal').textContent = c.goal;
   const p = classProgress(c); $('kProg').hidden = !p; $('kBar').parentNode.hidden = !p;
   if (p) { $('kProg').textContent = p[0] === p[1] ? 'Clase superada. Puedes repetir cualquier paso.' : `${p[0]} de ${p[1]} pasos superados`; $('kBar').style.transform = `scaleX(${p[0] / p[1]})`; }
-  const gate = !tunedSession && !c.free; $('kGate').hidden = !gate;
+  const gate = !tunedSession && !c.free; $('kGate').hidden = !gate && !c.free; $('kStepsBox').hidden = !!c.free;
+  $('kGateT').textContent = c.free ? 'Afina tu cuatro' : 'Antes de empezar, afina tu cuatro';
+  $('kGateS').textContent = c.free ? `Al tocar Afinar se enciende el micrófono para escuchar cada cuerda. Si ya lo afinaste, sigue con la Clase ${afterFree().n}.` : 'Al tocar Afinar se enciende el micrófono. Te lo pregunto una vez por sesión.';
   const first = c.steps.find(x => !stepInfo(x).done);
   $('kSteps').replaceChildren(...c.steps.map((st, i) => { const s = stepInfo(st);
     const b = rowBtn(`${i + 1}. ${s.name}`, s.sub, s.done ? 'Superado' : s.score || (st === first && !gate ? 'Empieza' : ''), gate ? null : () => openStep(c, st), st === first && !gate, gate);
     if (s.done) b.classList.add('done'); return b; }));
   $('kSoon').textContent = c.soonNote || ''; $('kSoon').hidden = !c.soonNote;
 }
-$('kTune').onclick = () => { const c = ctxClass; go('afinar'); ctxClass = c; tuView(); };
-$('kTuned').onclick = () => { tunedSession = true; openClass(ctxClass); };
+const afterFree = () => CLASSES.find(c => c.steps && !c.free);
+$('kTune').onclick = () => { const c = ctxClass; go('afinar'); ctxClass = c; tuView(); startMic(); };
+$('kTuned').onclick = () => { tunedSession = true; openClass(ctxClass.free ? afterFree() : ctxClass); };
 $('kBack').onclick = () => go('programa');
-$('tuBack').onclick = () => { tunedSession = true; openClass(ctxClass); };
+$('tuBack').onclick = () => { tunedSession = true; openClass(ctxClass.free ? afterFree() : ctxClass); };
 const toClass = () => openClass(ctxClass);
 function nextStepAfter(c, st) { const i = c.steps.indexOf(st); return c.steps.slice(i + 1).find(x => !stepInfo(x).done) || c.steps.find(x => !stepInfo(x).done); }
 function openStep(c, st) {
@@ -1375,7 +1379,7 @@ applyPrefs();
 $('logoC').innerHTML = camb('feliz', 'pinton'); // imagen estándar de la app
 function menu(open) { $('menu').hidden = !open; $('menuBtn').setAttribute('aria-expanded', open); if (open) $('menu').querySelector('button').focus(); }
 $('menuBtn').onclick = e => { e.stopPropagation(); menu($('menu').hidden); };
-$('menu').querySelectorAll('button').forEach(b => b.onclick = () => { menu(false); go(b.dataset.go); });
+$('menu').querySelectorAll('button').forEach(b => b.onclick = () => { menu(false); go(b.dataset.go); if (b.dataset.go === 'afinar') startMic(); }); // el afinador entra escuchando
 document.addEventListener('click', e => { if (!$('menu').hidden && !$('menu').contains(e.target)) menu(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { menu(false); $('menuBtn').focus(); } });
 
@@ -1409,6 +1413,7 @@ function frame(now) {
   if (tab === 'afinar') tuneTick(now);
   if (race) { if (now >= race.end) endRace(); else $('hTime').textContent = clock(race.end - now); }
   if (G) gameTick(now);
+  if ($('micBtn').hidden === listenScreen()) $('micBtn').hidden = !listenScreen();
   const hide = !needNeck(); if (document.body.classList.contains('noneck') !== hide) document.body.classList.toggle('noneck', hide);
   drawStrings(now);
 }
