@@ -116,7 +116,7 @@ h2{font-size:20px;font-weight:800;margin:0 0 6px}
     <div class="big" style="font-size:40px">¿Qué practicas hoy?</div>
     <p class="small">El micrófono está apagado. Se enciende al practicar y se apaga cuando sales de la app o pasas dos minutos sin tocar.</p>
     <div id="hList"></div>
-    <p class="small push">Versión 6, 17 de diciembre de 2026</p>
+    <p class="small push">Versión 7, 17 de diciembre de 2026</p>
   </section>
 
   <section id="t-afinar" hidden>
@@ -142,6 +142,7 @@ h2{font-size:20px;font-weight:800;margin:0 0 6px}
       <div id="miSpeed" class="stack">
         <div class="seg meter" role="group" aria-label="Compás"></div>
         <label class="field"><span>Velocidad: <span id="miBpmTxt"></span> pulsos por minuto</span><input type="range" id="miBpm" min="40" max="110" step="5"></label>
+        <div class="seg snd" role="group" aria-label="Sonido del metrónomo"></div>
         <label class="field"><span>Volumen del metrónomo: <span class="volTxt"></span></span><input type="range" class="vol" min="20" max="100" step="10"></label>
         <div class="row"><span class="small" id="miLat" style="flex:1"></span><button class="alt-btn" id="miCal" style="flex:none">Sincronizar</button></div>
       </div>
@@ -195,7 +196,8 @@ h2{font-size:20px;font-weight:800;margin:0 0 6px}
         <p class="small" id="rProgTxt"></p></div>
       <label class="field"><span>Velocidad: <span id="rBpmTxt"></span> pulsos por minuto</span><input type="range" id="rBpm" min="40" max="130" step="5"></label>
       <label class="check"><input type="checkbox" id="rClick" checked><span>Metrónomo sonando</span></label>
-      <label class="field"><span>Volumen del metrónomo: <span class="volTxt"></span></span><input type="range" class="vol" min="20" max="100" step="10"></label>
+      <div class="seg snd" role="group" aria-label="Sonido del metrónomo"></div>
+        <label class="field"><span>Volumen del metrónomo: <span class="volTxt"></span></span><input type="range" class="vol" min="20" max="100" step="10"></label>
       <div class="row"><span class="small" id="latTxt" style="flex:1"></span><button class="alt-btn" id="calBtn" style="flex:none">Sincronizar</button></div>
       <button class="main-btn push" id="rStart">Empezar</button>
     </div>
@@ -520,12 +522,20 @@ function click(t, high) {
 // Entrada y salida suaves: un clic que empieza de golpe salpica sonido grave y el micrófono lo tomaría como golpe.
 const tickCurve = v => Float32Array.from({ length: 128 }, (_, i) => { const t = i / 127; return v * (t < .15 ? Math.sin(Math.PI / 2 * t / .15) ** 2 : Math.cos(Math.PI / 2 * (t - .15) / .85) ** 2); });
 // Tono puro y agudo: más largo y fuerte que antes, pero sin bajar a la zona donde se escucha el cuatro.
-let vol = store.get('tickVol', 100);
+// Beep: tono parejo, entra y sale suave en 12 ms. Ambos sonidos quedan sobre los 3 kHz, fuera de la zona del cuatro.
+const beepCurve = (v, d) => { const a = Math.min(.3, .012 / d); return Float32Array.from({ length: 128 }, (_, i) => { const t = i / 127; return v * (t < a ? Math.sin(Math.PI / 2 * t / a) ** 2 : t > 1 - a ? Math.cos(Math.PI / 2 * (t - 1 + a) / a) ** 2 : 1); }); };
+const SOUNDS = { beep: { name: 'Beep', f: { uno: 3800, pulso: 3300, medio: 3300 }, d: { uno: .14, pulso: .11, medio: .07 }, curve: beepCurve },
+  tic: { name: 'Tic', f: { uno: 5200, pulso: 4200, medio: 4200 }, d: { uno: .1, pulso: .08, medio: .06 }, curve: v => tickCurve(v) } };
+let vol = store.get('tickVol', 100), sound = SOUNDS[store.get('tickSound', 'beep')] ? store.get('tickSound', 'beep') : 'beep';
 function tick(t, kind) { // 'uno', 'pulso' o 'medio'
-  const c = A.ctx, o = c.createOscillator(), g = c.createGain(), k = vol / 100, d = { uno: .1, pulso: .08, medio: .06 }[kind];
-  o.frequency.value = kind === 'uno' ? 5200 : 4200; g.gain.value = 0;
-  g.gain.setValueCurveAtTime(tickCurve(k * { uno: 1, pulso: .85, medio: .35 }[kind]), t, d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + .01); return o;
+  const S = SOUNDS[sound], c = A.ctx, o = c.createOscillator(), g = c.createGain(), d = S.d[kind];
+  o.frequency.value = S.f[kind]; g.gain.value = 0;
+  g.gain.setValueCurveAtTime(S.curve(vol / 100 * { uno: 1, pulso: .85, medio: .35 }[kind], d), t, d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + .01); return o;
 }
+function sndUI() { document.querySelectorAll('.snd').forEach(m => [...m.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.s === sound))); }
+document.querySelectorAll('.snd').forEach(m => Object.keys(SOUNDS).forEach(k => { const b = document.createElement('button'); b.textContent = SOUNDS[k].name; b.dataset.s = k;
+  b.onclick = () => { sound = k; store.set('tickSound', k); sndUI(); if (!G) { const t = ctx().currentTime + .03; tick(t, 'uno'); tick(t + .5, 'pulso'); } }; m.append(b); }));
+sndUI();
 function volUI() { document.querySelectorAll('.vol').forEach(e => e.value = vol); document.querySelectorAll('.volTxt').forEach(e => e.textContent = vol + ' %'); }
 let volHeard = 0;
 document.querySelectorAll('.vol').forEach(e => e.oninput = () => {
