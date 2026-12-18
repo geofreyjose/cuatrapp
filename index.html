@@ -43,7 +43,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .mic:focus-visible,.gear:focus-visible{outline-color:var(--c4)}
 .mic:disabled{cursor:default} .mic:disabled #micTxt{text-decoration:none!important}
 #micTxt{white-space:nowrap} .mic:not(.on) .level{display:none} .mic:not(.on) #micTxt{text-decoration:underline;text-underline-offset:3px}
-#micMood{width:26px;height:40px;flex:none}
+.logo{display:flex;align-items:center;gap:4px;margin-right:auto;min-width:0}
+.logo-c{width:30px;height:50px;flex:none;margin:-2px 0} .logo-c svg{width:100%;height:100%;display:block}
+.logo-t{display:flex;flex-direction:column;font-weight:800;font-size:19px;line-height:1;letter-spacing:0} .logo-t i{font-style:normal}
 .gear{width:44px;height:44px;display:grid;place-items:center;color:var(--hueso);flex:none;border-radius:10px}
 .gear svg{width:24px;height:24px} .gear[aria-expanded=true]{background:var(--palisandro-2)}
 .mast{position:relative;z-index:5}
@@ -152,8 +154,8 @@ body.noneck .mast{padding-bottom:4px}
 </head>
 <body class="noneck">
 <header class="mast">
-  <div class="bar"><button class="gear" id="menuBtn" aria-label="Menú" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><b>Cambur Pintón</b>
-    <button class="mic" id="micBtn"><span id="micMood" aria-hidden="true"></span><span id="micTxt">Activar micrófono</span><span class="level" aria-hidden="true"><i id="lvl"></i></span></button>
+  <div class="bar"><button class="gear" id="menuBtn" aria-label="Menú" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="logo" role="img" aria-label="Cambur Pintón"><span id="micMood" class="logo-c"></span><span class="logo-t" aria-hidden="true"><span><i style="color:#FFD23F">cam</i><i style="color:#35D0BA">bur</i></span><span><i style="color:#FF7A66">pin</i><i style="color:#D9C7FF">tón</i></span></span></span>
+    <button class="mic" id="micBtn"><span id="micTxt">Activar micrófono</span><span class="level" aria-hidden="true"><i id="lvl"></i></span></button>
 
   </div>
   <div class="menu" id="menu" hidden>
@@ -189,7 +191,7 @@ body.noneck .mast{padding-bottom:4px}
     <div class="field"><h2>Metrónomo</h2><div class="seg snd" role="group" aria-label="Sonido del metrónomo"></div>
       <label class="field"><span>Volumen del metrónomo: <span class="volTxt"></span></span><input type="range" class="vol" min="20" max="100" step="10"></label></div>
     <div><h2>Acerca de</h2><p class="small">Programa basado en el <i>Método de Iniciación al Cuatro</i>, de Luis Orlando Briceño y Mayra León (Fundación Musical Simón Bolívar, 2017). Los ejercicios y textos de esta app son propios.</p>
-      <p class="small muted" style="margin-top:8px">Versión 10, 18 de diciembre de 2026</p></div>
+      <p class="small muted" style="margin-top:8px">Versión 11, 18 de diciembre de 2026</p></div>
   </section>
 
   <section id="t-afinar" hidden>
@@ -237,13 +239,19 @@ body.noneck .mast{padding-bottom:4px}
   </section>
 
   <section id="t-acordes" hidden>
+    <div id="chMenu" class="stack">
+      <div class="big" style="font-size:40px">Acordes</div>
+      <p class="kicker">Clase 7: Re, Sol y La7, la progresión I–IV–V7.</p>
+      <div><h2>Practica un acorde</h2><div id="chList"></div></div>
+      <div class="field"><h2>Práctica de cambios</h2><p class="small muted">Rasgueas cada acorde que aparece; si suena bien, pasa al siguiente.</p><div class="seg" id="chLen" role="group" aria-label="Duración de la práctica"></div></div>
+      <p class="say" id="chMenuSay" aria-live="polite" style="min-height:0"></p>
+    </div>
     <div id="chPlay" style="display:contents">
       <div class="row"><div class="big" id="chName">Re</div><span class="mood" id="chMood" aria-hidden="true"></span><span class="tag push" id="chTag" hidden></span></div>
       <p class="say" id="chSay" aria-live="polite"></p>
       <div class="seg" id="chSeg" role="group" aria-label="Acorde"></div>
       <button class="alt-btn" id="chHear" style="flex:none">Escuchar el acorde</button>
       <div class="score" id="chHud" hidden><div><b id="hTime"></b><span>quedan</span></div><div><b id="hPct"></b><span>correcto</span></div><div><b id="hN"></b><span>cambios</span></div></div>
-      <div class="field push" id="chLenBox"><span id="l0">Práctica de cambios</span><div class="seg" id="chLen" role="group" aria-labelledby="l0"></div></div>
     </div>
     <div id="chRes" hidden>
       <div class="row"><span class="mood lg" id="resMood" aria-hidden="true"></span><div class="big" id="resPct" tabindex="-1"></div><span class="push" id="resSub" style="font-weight:600"></span></div>
@@ -252,8 +260,8 @@ body.noneck .mast{padding-bottom:4px}
       <div id="resTabBox"><h2>Por acorde</h2><table id="resTab"></table></div>
       <div id="resSongBox"><h2>Canciones para practicar</h2><p class="small" id="resSongTxt" style="margin-bottom:4px"></p><ul class="songs" id="resSongs"></ul><button class="alt-btn" id="resPlay" style="width:100%;margin-top:12px">Tocar Noche de paz en Ritmo</button></div>
     </div>
-    <button class="main-btn" id="chRace">Empezar práctica</button>
-    <button class="alt-btn" id="chBack" style="flex:none" hidden>Volver a los acordes</button>
+    <button class="main-btn push" id="chRace">Empezar práctica</button>
+    <button class="alt-btn" id="chBack" style="flex:none" hidden>Volver a acordes</button>
   </section>
 
   <section id="t-ritmo" hidden>
@@ -733,7 +741,7 @@ function explain(r, key) {
 function chordStrum(at, idx) {
   const key = chord, run = race, played = performance.now() - (A.ctx.currentTime - at) * 1000;
   when(idx + LEAD() + FULL, () => {
-    if (tab !== 'acordes' || key !== chord || run !== race || !$('chRes').hidden) return;
+    if (tab !== 'acordes' || key !== chord || run !== race || (chMode !== 'libre' && chMode !== 'practica')) return;
     const r = DSP.judgeChord(slice(idx + LEAD(), FULL), A.sr, key);
     if (race) return raceStrum(r, key, played);
     const t = $('chTag'); t.hidden = false; t.className = 'tag push ' + (r.ok ? 'ok' : 'no'); t.textContent = r.ok ? 'Bien' : 'Otra vez'; setMood('chMood', r.ok ? 'feliz' : 'animo');
@@ -751,19 +759,27 @@ const clock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Mat
 const secs = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
 const times = n => n === 1 ? '1 vez' : `${n} veces`;
 
-function raceView(mode) { // 'libre' | 'practica' | 'informe'
-  $('chPlay').style.display = mode === 'informe' ? 'none' : 'contents'; $('chRes').hidden = $('chBack').hidden = mode !== 'informe';
-  for (const id of ['chSeg', 'chHear', 'chLenBox']) $(id).hidden = mode !== 'libre'; $('chHud').hidden = mode !== 'practica';
-  $('chRace').textContent = { libre: 'Empezar práctica', practica: 'Terminar', informe: 'Practicar otra vez' }[mode];
+let chMode = 'menu';
+function raceView(mode) { // 'menu' | 'libre' | 'practica' | 'informe'
+  chMode = mode; $('chMenu').hidden = mode !== 'menu'; $('chPlay').style.display = mode === 'libre' || mode === 'practica' ? 'contents' : 'none'; $('chRes').hidden = mode !== 'informe';
+  for (const id of ['chSeg', 'chHear']) $(id).hidden = mode !== 'libre'; $('chHud').hidden = mode !== 'practica';
+  $('chRace').hidden = mode === 'libre'; $('chBack').hidden = mode === 'menu' || mode === 'practica';
+  $('chRace').textContent = { menu: 'Empezar práctica', practica: 'Terminar', informe: 'Practicar otra vez' }[mode] || '';
+  if (mode === 'menu') { $('chMenuSay').textContent = ''; chList(); }
   document.querySelector('main').scrollTop = 0;
 }
+function chList() {
+  $('chList').replaceChildren(...Object.keys(DSP.CHORDS).map(k => { const c = DSP.CHORDS[k];
+    const how = c.frets.map((f, s) => f ? `${FINGER[c.fingers[s]]} en la ${STR[s][2]} cuerda, traste ${f}` : '').filter(Boolean).join('; ');
+    return rowBtn(c.name, how.charAt(0).toUpperCase() + how.slice(1), '', () => { raceView('libre'); setChord(k); chIdle(); }); }));
+}
 $('chRace').onclick = async () => {
-  if (race) return endRace(); if (!await startMic()) { raceView('libre'); return; }
+  if (race) return endRace(); if (!await startMic()) { $('chMenuSay').textContent = A.error; return; }
   race = { mins, start: performance.now(), end: performance.now() + mins * 60000, log: [], faint: 0, from: null, since: performance.now() };
   raceView('practica'); $('chSay').textContent = 'Rasguea una vez cada acorde. Si suena bien, aparece el siguiente.'; nextRace(); raceHud();
   keepAwake();
 };
-$('chBack').onclick = () => { raceView('libre'); setChord(chord); chIdle(); };
+$('chBack').onclick = () => raceView('menu');
 function nextRace() { const o = Object.keys(DSP.CHORDS).filter(k => k !== chord); setChord(o[Math.floor(Math.random() * o.length)]); race.since = performance.now(); }
 function raceHud() { const l = race.log, ok = l.filter(x => x.ok).length; $('hPct').textContent = l.length ? Math.round(100 * ok / l.length) + ' %' : '-'; $('hN').textContent = ok; }
 function raceStrum(r, key, played) {
@@ -1284,8 +1300,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu')
 // El diapasón solo aparece donde se toca el cuatro.
 function needNeck() {
   if (tab === 'inicio' || tab === 'config') return false;
-  if (tab === 'acordes') return $('chRes').hidden;
-  if (tab === 'manos') return $('mHome').hidden && $('mRes').hidden;
+  if (tab === 'acordes') return chMode === 'libre' || chMode === 'practica';
+  if (tab === 'manos') return !$('mPlay').hidden || !$('fPlay').hidden;
+  if (tab === 'ritmo') return !!G;
   if (tab === 'prueba') return !!D;
   return true;
 }
@@ -1297,7 +1314,7 @@ function go(t) {
   document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== 't-' + t);
   $('menu').querySelectorAll('button').forEach(b => b.dataset.go === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); document.querySelectorAll('nav button').forEach(b => b.dataset.tab === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   document.querySelector('main').scrollTop = 0;
-  if (t === 'inicio') { showChord(null); homeList(); } if (t === 'afinar') showChord(null); if (t === 'acordes') { raceView('libre'); setChord(chord); if (A.error) $('chSay').textContent = A.error; else chIdle(); } if (t === 'manos') mView('home'); else handTop(false); if (t === 'ritmo') rUI(); if (t === 'prueba') dIdle();
+  if (t === 'inicio') { showChord(null); homeList(); } if (t === 'afinar') showChord(null); if (t === 'acordes') { raceView('menu'); setChord(chord); if (A.error) $('chSay').textContent = A.error; else chIdle(); } if (t === 'manos') mView('home'); else handTop(false); if (t === 'ritmo') rUI(); if (t === 'prueba') dIdle();
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.tab));
 function frame(now) {
